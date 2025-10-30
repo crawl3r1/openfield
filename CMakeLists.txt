@@ -41,7 +41,9 @@ add_executable(openfield src/main.cpp
         src/core/Input.cpp
         src/core/Input.h
         src/graphics/Texture.cpp
-        src/graphics/Texture.h)
+        src/graphics/Texture.h
+        src/Globals.h
+        src/Globals.cpp)
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")
 target_link_libraries(openfield PRIVATE OpenGL::GL glfw GLEW::GLEW ZLIB::ZLIB glm::glm imgui::imgui assimp::assimp)

@@ -1,8 +1,10 @@
+#include "../Globals.h"
 #include "Window.h"
+#include <GL/glew.h>
 #include <iostream>
 
-Window::Window(int w, int h, const std::string &title)
-    : width(w), height(h), title(title)
+Window::Window(int width, int height, const char* title)
+    : window(nullptr), camera(nullptr), lastX(width/2.0f), lastY(height/2.0f), firstMouse(true)
 {
     if (!glfwInit()) {
         std::cerr << "Failed to initialize GLFW\n";
@@ -14,7 +16,7 @@ Window::Window(int w, int h, const std::string &title)
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_SAMPLES, 4);
 
-    window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
+    window = glfwCreateWindow(width, height, title, nullptr, nullptr);
     if (!window) {
         std::cerr << "Failed to create GLFW window\n";
         glfwTerminate();
@@ -22,11 +24,16 @@ Window::Window(int w, int h, const std::string &title)
     }
 
     glfwMakeContextCurrent(window);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    glfwSetCursorPosCallback(window, mouse_callback);
+    glfwSetScrollCallback(window, scroll_callback);
+
+    glfwSetWindowUserPointer(window, this);
 
     glewExperimental = GL_TRUE;
     if (glewInit() != GLEW_OK) {
-        std::cerr << "Failed to initialize GLEW\n";
+        std::cerr << "GLEW initialization failed\n";
         glfwTerminate();
         exit(-1);
     }
@@ -39,19 +46,35 @@ Window::~Window() {
     glfwTerminate();
 }
 
-void Window::update() {
-    glfwSwapBuffers(window);
-    glfwPollEvents();
-}
-
-bool Window::shouldClose() const {
-    return glfwWindowShouldClose(window);
-}
-
-GLFWwindow* Window::getGLFWwindow() const {
-    return window;
-}
-
 void Window::framebuffer_size_callback(GLFWwindow* window, int width, int height) {
     glViewport(0, 0, width, height);
+}
+
+void Window::mouse_callback(GLFWwindow* window, double xposIn, double yposIn) {
+    Window* win = static_cast<Window*>(glfwGetWindowUserPointer(window));
+    if (!win || !win->camera) return;
+
+    float xpos = static_cast<float>(xposIn);
+    float ypos = static_cast<float>(yposIn);
+
+    if (win->firstMouse) {
+        win->lastX = xpos;
+        win->lastY = ypos;
+        win->firstMouse = false;
+    }
+
+    float xoffset = xpos - win->lastX;
+    float yoffset = win->lastY - ypos;
+
+    win->lastX = xpos;
+    win->lastY = ypos;
+
+    win->camera->ProcessMouseMovement(xoffset, yoffset);
+}
+
+void Window::scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
+    Window* win = static_cast<Window*>(glfwGetWindowUserPointer(window));
+    if (!win || !win->camera) return;
+
+    win->camera->ProcessMouseScroll(static_cast<float>(yoffset));
 }
