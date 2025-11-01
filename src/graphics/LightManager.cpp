@@ -1,11 +1,13 @@
 #include "LightManager.h"
 
 LightManager::LightManager() {
+    // Дирекшинал
     dirLight.direction = glm::vec3(-0.2f, -1.0f, -0.3f);
     dirLight.ambient = glm::vec3(0.05f);
     dirLight.diffuse = glm::vec3(0.4f);
     dirLight.specular = glm::vec3(0.5f);
 
+    // Точечные источники
     glm::vec3 pointPositions[] = {
         glm::vec3(0.7f, 0.2f, 2.0f),
         glm::vec3(2.3f, -3.3f, -4.0f),
@@ -27,22 +29,22 @@ LightManager::LightManager() {
 }
 
 void LightManager::apply(Shader& shader) const {
-    // Directional Light
+    // Дирекшинал
     shader.setVec3("dirLight.direction", dirLight.direction);
     shader.setVec3("dirLight.ambient", dirLight.ambient);
     shader.setVec3("dirLight.diffuse", dirLight.diffuse);
     shader.setVec3("dirLight.specular", dirLight.specular);
 
-    // Point Lights
-    for (unsigned int i = 0; i < pointLights.size(); ++i) {
-        std::string idx = "PointLights[" + std::to_string(i) + "]";
-        const auto& p = pointLights[i];
-        shader.setVec3(idx + ".position", p.position);
-        shader.setVec3(idx + ".ambient", p.ambient);
-        shader.setVec3(idx + ".diffuse", p.diffuse);
-        shader.setVec3(idx + ".specular", p.specular);
-        shader.setFloat(idx + ".constant", p.constant);
-        shader.setFloat(idx + ".linear", p.linear);
-        shader.setFloat(idx + ".quadratic", p.quadratic);
+    // Точечные источники
+    for (size_t i = 0; i < pointLights.size(); i++) {
+        std::string idx = std::to_string(i);
+        const auto &p = pointLights[i];
+        shader.setVec3("pointLights[" + idx + "].position", p.position);
+        shader.setVec3("pointLights[" + idx + "].ambient", p.ambient);
+        shader.setVec3("pointLights[" + idx + "].diffuse", p.diffuse);
+        shader.setVec3("pointLights[" + idx + "].specular", p.specular);
+        shader.setFloat("pointLights[" + idx + "].constant", p.constant);
+        shader.setFloat("pointLights[" + idx + "].linear", p.linear);
+        shader.setFloat("pointLights[" + idx + "].quadratic", p.quadratic);
     }
 }

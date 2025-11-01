@@ -1,7 +1,5 @@
 #pragma once
-#ifndef LIGHTMANAGER_H
-#define LIGHTMANAGER_H
-#include "glm/glm.hpp"
+#include <glm/glm.hpp>
 #include <vector>
 #include "Shader.h"
 
@@ -31,7 +29,3 @@ public:
 
     void apply(Shader& shader) const;
 };
-
-
-
-#endif //LIGHTMANAGER_H
