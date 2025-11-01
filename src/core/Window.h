@@ -1,6 +1,5 @@
 #pragma once
 #include "GL/glew.h"
-#include "../Globals.h"
 #include <GLFW/glfw3.h>
 #include "Camera.h"
 

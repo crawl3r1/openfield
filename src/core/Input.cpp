@@ -1,4 +1,3 @@
-#include "../Globals.h"
 #include "Input.h"
 
 void Input::processInput(GLFWwindow* window, Camera& camera, float deltaTime) {

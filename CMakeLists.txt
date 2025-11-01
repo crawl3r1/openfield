@@ -42,8 +42,14 @@ add_executable(openfield src/main.cpp
         src/core/Input.h
         src/graphics/Texture.cpp
         src/graphics/Texture.h
-        src/Globals.h
-        src/Globals.cpp)
+        src/core/Globals.h
+        src/core/Globals.cpp
+        src/graphics/CubemapLoader.cpp
+        src/graphics/CubemapLoader.h
+        src/graphics/LightManager.cpp
+        src/graphics/LightManager.h
+        src/graphics/Renderer.h
+        src/graphics/Renderer.cpp)
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")
 target_link_libraries(openfield PRIVATE OpenGL::GL glfw GLEW::GLEW ZLIB::ZLIB glm::glm imgui::imgui assimp::assimp)

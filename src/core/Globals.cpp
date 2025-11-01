@@ -1,7 +1,7 @@
 // Globals.cpp
 #include "Globals.h"
 #include <glm/glm.hpp>
-#include "core/Camera.h"
+#include "Camera.h"
 
 Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
 float lastX = 1920.0f / 2.0f;

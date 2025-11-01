@@ -1,4 +1,3 @@
-#include "../Globals.h"
 #include "Window.h"
 #include <GL/glew.h>
 #include <iostream>

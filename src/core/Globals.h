@@ -1,6 +1,6 @@
 // Globals.h
 #pragma once
-#include "core/Camera.h"
+#include "Camera.h"
 #include <glm/glm.hpp>
 
 extern Camera camera;

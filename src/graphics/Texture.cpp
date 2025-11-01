@@ -3,7 +3,7 @@
 #include "stb_image.h"
 #include <iostream>
 
-unsigned int Texture::loadTexture(const std::string &path) {
+unsigned int TextureLoader::loadTexture(const std::string &path) {
     unsigned int textureID;
     glGenTextures(1, &textureID);
 
