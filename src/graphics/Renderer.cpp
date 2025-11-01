@@ -1,14 +1,11 @@
 #include "Renderer.h"
 #include <GL/glew.h>
 #include <glm/gtc/matrix_transform.hpp>
-#include <iostream>
 
 Renderer::Renderer(unsigned int width, unsigned int height)
     : SCR_WIDTH(width), SCR_HEIGHT(height),
       pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag"),
       skyboxShader("res/shaders/skybox.vert", "res/shaders/skybox.frag") {
-
-    // Initialize skybox
     initSkybox();
 
     std::vector<std::string> faces{
@@ -19,7 +16,6 @@ Renderer::Renderer(unsigned int width, unsigned int height)
         "res/textures/skybox/front.jpg",
         "res/textures/skybox/back.jpg"
     };
-
     cubemapTexture = CubemapLoader::loadCubemap(faces);
 
     skyboxShader.use();
@@ -33,47 +29,47 @@ Renderer::~Renderer() {
 
 void Renderer::initSkybox() {
     float skyboxVertices[] = {
-        -1.0f,  1.0f, -1.0f,
+        -1.0f, 1.0f, -1.0f,
         -1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
+        1.0f, -1.0f, -1.0f,
+        1.0f, -1.0f, -1.0f,
+        1.0f, 1.0f, -1.0f,
+        -1.0f, 1.0f, -1.0f,
 
-        -1.0f, -1.0f,  1.0f,
+        -1.0f, -1.0f, 1.0f,
         -1.0f, -1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f,  1.0f,
-        -1.0f, -1.0f,  1.0f,
+        -1.0f, 1.0f, -1.0f,
+        -1.0f, 1.0f, -1.0f,
+        -1.0f, 1.0f, 1.0f,
+        -1.0f, -1.0f, 1.0f,
 
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
+        1.0f, -1.0f, -1.0f,
+        1.0f, -1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, -1.0f,
+        1.0f, -1.0f, -1.0f,
 
-        -1.0f, -1.0f,  1.0f,
-        -1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f, -1.0f,  1.0f,
-        -1.0f, -1.0f,  1.0f,
+        -1.0f, -1.0f, 1.0f,
+        -1.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f,
+        1.0f, -1.0f, 1.0f,
+        -1.0f, -1.0f, 1.0f,
 
-        -1.0f,  1.0f, -1.0f,
-         1.0f,  1.0f, -1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-        -1.0f,  1.0f,  1.0f,
-        -1.0f,  1.0f, -1.0f,
+        -1.0f, 1.0f, -1.0f,
+        1.0f, 1.0f, -1.0f,
+        1.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f,
+        -1.0f, 1.0f, 1.0f,
+        -1.0f, 1.0f, -1.0f,
 
         -1.0f, -1.0f, -1.0f,
-        -1.0f, -1.0f,  1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-        -1.0f, -1.0f,  1.0f,
-         1.0f, -1.0f,  1.0f
+        -1.0f, -1.0f, 1.0f,
+        1.0f, -1.0f, -1.0f,
+        1.0f, -1.0f, -1.0f,
+        -1.0f, -1.0f, 1.0f,
+        1.0f, -1.0f, 1.0f
     };
 
     glGenVertexArrays(1, &skyboxVAO);
@@ -82,13 +78,16 @@ void Renderer::initSkybox() {
     glBindBuffer(GL_ARRAY_BUFFER, skyboxVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(skyboxVertices), &skyboxVertices, GL_STATIC_DRAW);
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *) 0);
 }
 
-void Renderer::renderScene(Camera& camera, Model& model, LightManager& lights) {
+void Renderer::renderScene(Camera &camera, Model &model) {
     pbrShader.use();
-    glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / SCR_HEIGHT, 0.1f, 100.0f);
-    glm::mat4 view =  camera.GetViewMatrix();
+
+    glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom),
+                                            (float) SCR_WIDTH / (float) SCR_HEIGHT,
+                                            0.1f, 100.0f);
+    glm::mat4 view = camera.GetViewMatrix();
     glm::mat4 modelMat = glm::mat4(1.0f);
 
     pbrShader.setMat4("projection", projection);
@@ -96,37 +95,52 @@ void Renderer::renderScene(Camera& camera, Model& model, LightManager& lights) {
     pbrShader.setMat4("model", modelMat);
     pbrShader.setVec3("viewPos", camera.Position);
 
-    lights.apply(pbrShader);
+    // Directional light
+    pbrShader.setVec3("dirLight.direction", dirLight.direction);
+    pbrShader.setVec3("dirLight.ambient", dirLight.ambient);
+    pbrShader.setVec3("dirLight.diffuse", dirLight.diffuse);
+    pbrShader.setVec3("dirLight.specular", dirLight.specular);
+
+    // Material
+    pbrShader.setInt("material.diffuse", 0);
+    pbrShader.setInt("material.specular", 1);
+    pbrShader.setFloat("material.shininess", 32.0f);
+
+    // Point lights
+    for (size_t i = 0; i < pointLights.size(); ++i) {
+        std::string idx = std::to_string(i);
+        PointLight &light = pointLights[i];
+        pbrShader.setVec3("pointLights[" + idx + "].position", light.position);
+        pbrShader.setVec3("pointLights[" + idx + "].ambient", light.ambient);
+        pbrShader.setVec3("pointLights[" + idx + "].diffuse", light.diffuse);
+        pbrShader.setVec3("pointLights[" + idx + "].specular", light.specular);
+        pbrShader.setFloat("pointLights[" + idx + "].constant", light.constant);
+        pbrShader.setFloat("pointLights[" + idx + "].linear", light.linear);
+        pbrShader.setFloat("pointLights[" + idx + "].quadratic", light.quadratic);
+    }
+
     model.Draw(pbrShader);
 }
 
-void Renderer::renderSkybox(Camera& camera) {
+void Renderer::renderSkybox(Camera &camera) {
     glDepthFunc(GL_LEQUAL);
     glDepthMask(GL_FALSE);
 
     skyboxShader.use();
     glm::mat4 view = glm::mat4(glm::mat3(camera.GetViewMatrix()));
-    glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / SCR_HEIGHT, 0.1f, 100.0f);
+    glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom),
+                                            (float) SCR_WIDTH / (float) SCR_HEIGHT,
+                                            0.1f, 100.0f);
+
     skyboxShader.setMat4("view", view);
     skyboxShader.setMat4("projection", projection);
+
     glBindVertexArray(skyboxVAO);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
     glDrawArrays(GL_TRIANGLES, 0, 36);
     glBindVertexArray(0);
+
     glDepthFunc(GL_LESS);
     glDepthMask(GL_TRUE);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

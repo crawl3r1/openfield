@@ -49,7 +49,8 @@ add_executable(openfield src/main.cpp
         src/graphics/LightManager.cpp
         src/graphics/LightManager.h
         src/graphics/Renderer.h
-        src/graphics/Renderer.cpp)
+        src/graphics/Renderer.cpp
+)
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")
 target_link_libraries(openfield PRIVATE OpenGL::GL glfw GLEW::GLEW ZLIB::ZLIB glm::glm imgui::imgui assimp::assimp)
