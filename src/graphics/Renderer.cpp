@@ -29,7 +29,7 @@ Renderer::~Renderer() {
 }
 
 void Renderer::addModel(Model* model) {
-    sceneModels.push_back(model);
+    models.push_back(model);
 }
 
 void Renderer::initSkybox() {
@@ -87,7 +87,7 @@ void Renderer::initSkybox() {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
 }
 
-void Renderer::renderScene(Camera &camera) {
+void Renderer::renderScene(Camera& camera) {
     pbrShader.use();
 
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom),
@@ -98,20 +98,35 @@ void Renderer::renderScene(Camera &camera) {
     pbrShader.setMat4("view", view);
     pbrShader.setVec3("viewPos", camera.Position);
 
-    // свет
-    lights.apply(pbrShader);
+    // Directional light
+    pbrShader.setVec3("dirLight.direction", dirLight.direction);
+    pbrShader.setVec3("dirLight.ambient", dirLight.ambient);
+    pbrShader.setVec3("dirLight.diffuse", dirLight.diffuse);
+    pbrShader.setVec3("dirLight.specular", dirLight.specular);
 
-    // материал/текстуры каждой модели
-    for (auto model : sceneModels) {
-        glm::mat4 modelMat = glm::mat4(1.0f);
+    // Material (тут можно потом параметризовать для разных моделей)
+    pbrShader.setInt("material.diffuse", 0);
+    pbrShader.setInt("material.specular", 1);
+    pbrShader.setFloat("material.shininess", 32.0f);
+
+    // Point lights
+    for (size_t i = 0; i < pointLights.size(); ++i) {
+        std::string idx = std::to_string(i);
+        PointLight &light = pointLights[i];
+        pbrShader.setVec3("pointLights[" + idx + "].position", light.position);
+        pbrShader.setVec3("pointLights[" + idx + "].ambient", light.ambient);
+        pbrShader.setVec3("pointLights[" + idx + "].diffuse", light.diffuse);
+        pbrShader.setVec3("pointLights[" + idx + "].specular", light.specular);
+        pbrShader.setFloat("pointLights[" + idx + "].constant", light.constant);
+        pbrShader.setFloat("pointLights[" + idx + "].linear", light.linear);
+        pbrShader.setFloat("pointLights[" + idx + "].quadratic", light.quadratic);
+    }
+
+    // Рендер всех моделей
+    for (auto& m : models) {
+        glm::mat4 modelMat = glm::mat4(1.0f); // можно хранить transform в Model
         pbrShader.setMat4("model", modelMat);
-
-        // binding текстур как раньше
-        pbrShader.setInt("material.diffuse", 0);
-        pbrShader.setInt("material.specular", 1);
-        pbrShader.setFloat("material.shininess", 32.0f);
-
-        model->Draw(pbrShader);
+        m->Draw(pbrShader);
     }
 }
 

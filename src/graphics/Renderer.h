@@ -20,15 +20,19 @@ public:
     unsigned int skyboxVAO, skyboxVBO;
     unsigned int cubemapTexture;
 
-    std::vector<Model*> sceneModels; // модели для рендера
+    DirectionalLight dirLight;
+    std::vector<PointLight> pointLights;
+
+    std::vector<Model*> models;
 
     Renderer(unsigned int width, unsigned int height);
     ~Renderer();
 
-    void addModel(Model* model);
 
+    void addModel(Model* model);
     void renderScene(Camera& camera);
     void renderSkybox(Camera& camera);
+
 
 private:
     void initSkybox();
