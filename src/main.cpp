@@ -47,7 +47,6 @@ int main() {
     // Models
     Model mountainCat("res/models/mountain_cat/mountaincat.obj");
     renderer.addModel(&mountainCat);
-    renderer.addModel(&mountainCat);
 
     // Spawning in center of model.
     glm::vec3 center = mountainCat.GetCenter();

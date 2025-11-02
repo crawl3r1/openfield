@@ -122,7 +122,7 @@ void Renderer::renderScene(Camera& camera) {
         pbrShader.setFloat("pointLights[" + idx + "].quadratic", light.quadratic);
     }
 
-    // Рендер всех моделей
+    // Render all models
     for (auto& m : models) {
         glm::mat4 modelMat = glm::mat4(1.0f); // можно хранить transform в Model
         pbrShader.setMat4("model", modelMat);
@@ -130,7 +130,7 @@ void Renderer::renderScene(Camera& camera) {
     }
 }
 
-void Renderer::renderSkybox(Camera &camera) {
+void Renderer::renderSkybox(Camera &camera) const {
     glDepthFunc(GL_LEQUAL);
     glDepthMask(GL_FALSE);
 

@@ -6,6 +6,8 @@
 #include "../graphics/CubemapLoader.h"
 #include <vector>
 
+
+
 class Renderer {
 public:
     unsigned int SCR_WIDTH;
@@ -31,7 +33,7 @@ public:
 
     void addModel(Model* model);
     void renderScene(Camera& camera);
-    void renderSkybox(Camera& camera);
+    void renderSkybox(Camera& camera) const;
 
 
 private:

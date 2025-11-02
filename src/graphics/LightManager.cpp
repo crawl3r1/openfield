@@ -1,13 +1,13 @@
 #include "LightManager.h"
 
 LightManager::LightManager() {
-    // Дирекшинал
+    // dirLight
     dirLight.direction = glm::vec3(-0.2f, -1.0f, -0.3f);
     dirLight.ambient = glm::vec3(0.05f);
     dirLight.diffuse = glm::vec3(0.4f);
     dirLight.specular = glm::vec3(0.5f);
 
-    // Точечные источники
+    // pointPositions
     glm::vec3 pointPositions[] = {
         glm::vec3(0.7f, 0.2f, 2.0f),
         glm::vec3(2.3f, -3.3f, -4.0f),
@@ -29,13 +29,13 @@ LightManager::LightManager() {
 }
 
 void LightManager::apply(Shader& shader) const {
-    // Дирекшинал
+    // dirLight
     shader.setVec3("dirLight.direction", dirLight.direction);
     shader.setVec3("dirLight.ambient", dirLight.ambient);
     shader.setVec3("dirLight.diffuse", dirLight.diffuse);
     shader.setVec3("dirLight.specular", dirLight.specular);
 
-    // Точечные источники
+    // PointLight
     for (size_t i = 0; i < pointLights.size(); i++) {
         std::string idx = std::to_string(i);
         const auto &p = pointLights[i];
