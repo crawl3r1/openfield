@@ -7,7 +7,7 @@ using std::endl;
 using std::ifstream;
 using std::stringstream;
 
-Shader::Shader(const char *vertexPath, const char *fragmentPath) {
+Shader::Shader(const char *vertexPath, const char *fragmentPath, ShaderType t): type(t) {
     string vertexCode, fragmentCode;
     ifstream vShaderFile;
     ifstream fShaderFile;

@@ -44,9 +44,13 @@ int main() {
         renderer.pointLights.push_back(light);
     }
 
+    Shader pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag", ShaderType::PBR);
+
     // Models
     Model mountainCat("res/models/mountain_cat/mountaincat.obj");
-    renderer.addModel(&mountainCat);
+    Model mountainCat2("res/models/mountain_cat/mountaincat.obj");
+    renderer.addModel(&mountainCat, &pbrShader, glm::vec3(0, 0, 0));
+    renderer.addModel(&mountainCat2, &pbrShader, glm::vec3(0, 0, 10));
 
     // Spawning in center of model.
     glm::vec3 center = mountainCat.GetCenter();

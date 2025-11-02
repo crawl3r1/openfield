@@ -8,10 +8,20 @@
 #include "sstream"
 #include "glm/glm.hpp"
 
+enum class ShaderType {
+    PBR,
+    Skybox,
+    Water,
+    Grass,
+    Custom
+};
+
 class Shader {
 public:
     unsigned int ID;
-    Shader(const char *vertexPath, const char *fragmentPath);
+    ShaderType type;
+
+    Shader(const char* vertexPath, const char* fragmentPath, ShaderType t = ShaderType::Custom);
     void use() const;
     void setBool(const std::string &name, bool value) const;
     void setInt(const std::string &name, int value) const;

@@ -6,7 +6,11 @@
 #include "../graphics/CubemapLoader.h"
 #include <vector>
 
-
+struct RenderObject{
+    Model* model;
+    Shader* shader;
+    glm::mat4 transform;
+};
 
 class Renderer {
 public:
@@ -25,13 +29,13 @@ public:
     DirectionalLight dirLight;
     std::vector<PointLight> pointLights;
 
-    std::vector<Model*> models;
+    std::vector<RenderObject> objects;
 
     Renderer(unsigned int width, unsigned int height);
     ~Renderer();
 
 
-    void addModel(Model* model);
+    void addModel(Model* model, Shader* shader, const glm::vec3& position = glm::vec3(0.0f));
     void renderScene(Camera& camera);
     void renderSkybox(Camera& camera) const;
 
