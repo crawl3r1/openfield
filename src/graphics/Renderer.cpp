@@ -29,7 +29,7 @@ Renderer::~Renderer() {
 }
 
 void Renderer::addModel(Model* model, Shader* shader, const glm::vec3& position) {
-    RenderObject obj;
+    RenderObject obj{};
     obj.model = model;
     obj.shader = shader;
     obj.transform = glm::translate(glm::mat4(1.0f), position);
@@ -110,31 +110,12 @@ void Renderer::renderScene(Camera& camera) {
 
         lights.apply(*shader);
 
-        // Directional Light
-        // shader->setVec3("dirLight.direction", dirLight.direction);
-        // shader->setVec3("dirLight.ambient", dirLight.ambient);
-        // shader->setVec3("dirLight.diffuse", dirLight.diffuse);
-        // shader->setVec3("dirLight.specular", dirLight.specular);
-
         if (shader->type == ShaderType::PBR) {
             // Material (тут можно потом параметризовать для разных моделей)
             shader->setInt("material.diffuse", 0);
             shader->setInt("material.specular", 1);
             shader->setFloat("material.shininess", 32.0f);
         }
-
-        // Point lights
-        // for (size_t i = 0; i < pointLights.size(); ++i) {
-        //     std::string idx = std::to_string(i);
-        //     PointLight &light = pointLights[i];
-        //     shader->setVec3("pointLights[" + idx + "].position", light.position);
-        //     shader->setVec3("pointLights[" + idx + "].ambient", light.ambient);
-        //     shader->setVec3("pointLights[" + idx + "].diffuse", light.diffuse);
-        //     shader->setVec3("pointLights[" + idx + "].specular", light.specular);
-        //     shader->setFloat("pointLights[" + idx + "].constant", light.constant);
-        //     shader->setFloat("pointLights[" + idx + "].linear", light.linear);
-        //     shader->setFloat("pointLights[" + idx + "].quadratic", light.quadratic);
-        // }
 
         shader->setMat4("model", obj.transform);
         obj.model->Draw(*shader);
