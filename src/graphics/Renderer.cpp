@@ -5,8 +5,9 @@
 Renderer::Renderer(unsigned int width, unsigned int height)
     : SCR_WIDTH(width), SCR_HEIGHT(height),
       pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag"),
-      skyboxShader("res/shaders/skybox.vert", "res/shaders/skybox.frag") {
-
+      skyboxShader("res/shaders/skybox.vert", "res/shaders/skybox.frag"),
+      heightMapShader("res/shaders/heightmap.vert", "res/shaders/heightmap.frag")
+{
     initSkybox();
 
     std::vector<std::string> faces{
@@ -28,7 +29,7 @@ Renderer::~Renderer() {
     glDeleteBuffers(1, &skyboxVBO);
 }
 
-void Renderer::addModel(Model* model, Shader* shader, const glm::vec3& position) {
+void Renderer::addModel(Model *model, Shader *shader, const glm::vec3 &position) {
     RenderObject obj{};
     obj.model = model;
     obj.shader = shader;
@@ -39,47 +40,47 @@ void Renderer::addModel(Model* model, Shader* shader, const glm::vec3& position)
 void Renderer::initSkybox() {
     float skyboxVertices[] = {
         // positions
-        -1.0f,  1.0f, -1.0f,
+        -1.0f, 1.0f, -1.0f,
         -1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
+        1.0f, -1.0f, -1.0f,
+        1.0f, -1.0f, -1.0f,
+        1.0f, 1.0f, -1.0f,
+        -1.0f, 1.0f, -1.0f,
 
-        -1.0f, -1.0f,  1.0f,
+        -1.0f, -1.0f, 1.0f,
         -1.0f, -1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f,  1.0f,
-        -1.0f, -1.0f,  1.0f,
+        -1.0f, 1.0f, -1.0f,
+        -1.0f, 1.0f, -1.0f,
+        -1.0f, 1.0f, 1.0f,
+        -1.0f, -1.0f, 1.0f,
 
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
+        1.0f, -1.0f, -1.0f,
+        1.0f, -1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, -1.0f,
+        1.0f, -1.0f, -1.0f,
 
-        -1.0f, -1.0f,  1.0f,
-        -1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f, -1.0f,  1.0f,
-        -1.0f, -1.0f,  1.0f,
+        -1.0f, -1.0f, 1.0f,
+        -1.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f,
+        1.0f, -1.0f, 1.0f,
+        -1.0f, -1.0f, 1.0f,
 
-        -1.0f,  1.0f, -1.0f,
-         1.0f,  1.0f, -1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-        -1.0f,  1.0f,  1.0f,
-        -1.0f,  1.0f, -1.0f,
+        -1.0f, 1.0f, -1.0f,
+        1.0f, 1.0f, -1.0f,
+        1.0f, 1.0f, 1.0f,
+        1.0f, 1.0f, 1.0f,
+        -1.0f, 1.0f, 1.0f,
+        -1.0f, 1.0f, -1.0f,
 
         -1.0f, -1.0f, -1.0f,
-        -1.0f, -1.0f,  1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-        -1.0f, -1.0f,  1.0f,
-         1.0f, -1.0f,  1.0f
+        -1.0f, -1.0f, 1.0f,
+        1.0f, -1.0f, -1.0f,
+        1.0f, -1.0f, -1.0f,
+        -1.0f, -1.0f, 1.0f,
+        1.0f, -1.0f, 1.0f
     };
 
     glGenVertexArrays(1, &skyboxVAO);
@@ -88,19 +89,20 @@ void Renderer::initSkybox() {
     glBindBuffer(GL_ARRAY_BUFFER, skyboxVBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(skyboxVertices), &skyboxVertices, GL_STATIC_DRAW);
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), static_cast<void *>(nullptr));
 }
 
-void Renderer::renderScene(Camera& camera) {
+void Renderer::renderScene(Camera &camera) const {
     pbrShader.use();
 
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom),
-                                            (float)SCR_WIDTH / (float)SCR_HEIGHT,
+                                            (float) SCR_WIDTH / (float) SCR_HEIGHT,
                                             0.1f, 100.0f);
     glm::mat4 view = camera.GetViewMatrix();
 
-    for (auto& obj: objects) {
-        Shader* shader = obj.shader;
+    // Default model rendering
+    for (auto &obj: objects) {
+        Shader *shader = obj.shader;
         shader->use();
 
         // Camera
@@ -129,7 +131,7 @@ void Renderer::renderSkybox(Camera &camera) const {
     skyboxShader.use();
     glm::mat4 view = glm::mat4(glm::mat3(camera.GetViewMatrix()));
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom),
-                                            (float)SCR_WIDTH / (float)SCR_HEIGHT,
+                                            (float) SCR_WIDTH / (float) SCR_HEIGHT,
                                             0.1f, 100.0f);
     skyboxShader.setMat4("view", view);
     skyboxShader.setMat4("projection", projection);
@@ -142,4 +144,18 @@ void Renderer::renderSkybox(Camera &camera) const {
 
     glDepthFunc(GL_LESS);
     glDepthMask(GL_TRUE);
+}
+
+void Renderer::renderTerrain(HeightMap& terrain, Camera &camera, const Shader& shader) const {
+    shader.use();
+
+    // view/projection
+    glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH/(float)SCR_HEIGHT, 0.1f, 100.0f);
+    glm::mat4 view = camera.GetViewMatrix();
+    shader.use();
+    shader.setMat4("projection", projection);
+    shader.setMat4("view", view);
+    shader.setMat4("model", glm::mat4(1.0f));
+
+    terrain.render();
 }

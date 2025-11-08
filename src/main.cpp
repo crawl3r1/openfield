@@ -8,6 +8,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <iostream>
 
+#include "graphics/Heightmap.h"
+
 int main() {
     const unsigned int SCR_WIDTH = 1920;
     const unsigned int SCR_HEIGHT = 1200;
@@ -21,9 +23,9 @@ int main() {
     Renderer renderer(SCR_WIDTH, SCR_HEIGHT);
 
     renderer.dirLight.direction = glm::vec3(-0.2f, -1.0f, -0.3f);
-    renderer.dirLight.ambient   = glm::vec3(0.05f);
-    renderer.dirLight.diffuse   = glm::vec3(0.4f);
-    renderer.dirLight.specular  = glm::vec3(0.5f);
+    renderer.dirLight.ambient = glm::vec3(0.05f);
+    renderer.dirLight.diffuse = glm::vec3(0.4f);
+    renderer.dirLight.specular = glm::vec3(0.5f);
 
     glm::vec3 pointPositions[] = {
         glm::vec3(0.7f, 0.2f, 2.0f),
@@ -34,23 +36,28 @@ int main() {
 
     for (int i = 0; i < 4; ++i) {
         PointLight light;
-        light.position  = pointPositions[i];
-        light.constant  = 1.0f;
-        light.linear    = 0.09f;
+        light.position = pointPositions[i];
+        light.constant = 1.0f;
+        light.linear = 0.09f;
         light.quadratic = 0.032f;
-        light.ambient   = glm::vec3(0.05f);
-        light.diffuse   = glm::vec3(0.8f);
-        light.specular  = glm::vec3(1.0f);
+        light.ambient = glm::vec3(0.05f);
+        light.diffuse = glm::vec3(0.8f);
+        light.specular = glm::vec3(1.0f);
         renderer.pointLights.push_back(light);
     }
 
+    // Shaders
     Shader pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag", ShaderType::PBR);
+    Shader heightMapShader("res/shaders/heightmap.vert", "res/shaders/heightmap.frag");
 
     // Models
     Model mountainCat("res/models/mountain_cat/mountaincat.obj");
     Model mountainCat2("res/models/mountain_cat/mountaincat.obj");
     renderer.addModel(&mountainCat, &pbrShader, glm::vec3(0, 0, 0));
-    renderer.addModel(&mountainCat2, &pbrShader, glm::vec3(0, 0, 10));
+    renderer.addModel(&mountainCat2, &pbrShader, glm::vec3(0, 0, 0));
+
+    // HeightMaps
+    HeightMap terrain("res/textures/terrain/iceland_heightmap.png", heightMapShader);
 
     // Spawning in center of model.
     glm::vec3 center = mountainCat.GetCenter();
@@ -59,6 +66,7 @@ int main() {
 
     float deltaTime = 0.0f;
     float lastFrame = 0.0f;
+
 
     // Main render cycle
     while (!glfwWindowShouldClose(window.getGLFWwindow())) {
@@ -73,6 +81,7 @@ int main() {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         // render Scene and Skybox
+        renderer.renderTerrain(terrain, camera, heightMapShader);
         renderer.renderScene(camera);
         renderer.renderSkybox(camera);
 
@@ -80,6 +89,7 @@ int main() {
         glfwSwapBuffers(window.getGLFWwindow());
         glfwPollEvents();
     }
+
 
     return 0;
 }

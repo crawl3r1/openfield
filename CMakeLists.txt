@@ -50,6 +50,9 @@ add_executable(openfield src/main.cpp
         src/graphics/LightManager.h
         src/graphics/Renderer.h
         src/graphics/Renderer.cpp
+        src/graphics/Terrain.cpp
+        src/graphics/Terrain.h
+        src/graphics/Heightmap.h
 )
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")

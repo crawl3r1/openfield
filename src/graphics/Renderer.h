@@ -6,6 +6,9 @@
 #include "../graphics/CubemapLoader.h"
 #include <vector>
 
+#include "Heightmap.h"
+#include "Terrain.h"
+
 struct RenderObject{
     Model* model;
     Shader* shader;
@@ -19,6 +22,7 @@ public:
 
     Shader pbrShader;
     Shader skyboxShader;
+    Shader heightMapShader;
 
     LightManager lights;
 
@@ -28,18 +32,17 @@ public:
 
     DirectionalLight dirLight;
     std::vector<PointLight> pointLights;
-
     std::vector<RenderObject> objects;
 
     Renderer(unsigned int width, unsigned int height);
     ~Renderer();
 
-
     void addModel(Model* model, Shader* shader, const glm::vec3& position = glm::vec3(0.0f));
-    void renderScene(Camera& camera);
+    void renderScene(Camera& camera) const;
     void renderSkybox(Camera& camera) const;
-
+    void renderTerrain(HeightMap& terrain, Camera& camera, const Shader& shader) const;
 
 private:
     void initSkybox();
+
 };
