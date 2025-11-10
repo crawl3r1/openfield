@@ -1,9 +1,5 @@
 #pragma once
-#include "../core/Window.h"
-#include "../core/Input.h"
 #include "../core/Camera.h"
-#include "Renderer.h"
-#include "Model.h"
 #include "Shader.h"
 
 #include <vector>
@@ -12,89 +8,137 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+struct TerrainChunk {
+    unsigned int VAO = 0, VBO = 0, IBO = 0;
+    std::vector<float> vertices;
+    std::vector<unsigned> indices;
+    glm::vec2 chunkPos;
+    int numStrips = 0;
+    int numTrisPerStrip = 0;
+};
+
 class HeightMap {
 public:
-    HeightMap(const std::string& path, Shader& shader)
-        : shader(shader)
-    {
+    HeightMap(const std::string &path, Shader &shader)
+        : shader(shader) {
         stbi_set_flip_vertically_on_load(true);
         int nrChannels;
-        unsigned char* data = stbi_load(path.c_str(), &width, &height, &nrChannels, 0);
+        unsigned char *data = stbi_load(path.c_str(), &width, &height, &nrChannels, 0);
         if (!data) {
-            std::cout << "Failed to load texture" << std::endl;
+            std::cout << "Failed to load heightmap: " << path << std::endl;
             return;
         }
+
         std::cout << "Loaded heightmap of size " << width << "x" << height << std::endl;
 
         float yScale = 64.0f / 256.0f;
         float yShift = 16.0f;
-        int rez = 1;
         unsigned bytePerPixel = nrChannels;
 
-        for (int i = 0; i < height; i++) {
-            for (int j = 0; j < width; j++) {
-                unsigned char* pixelOffset = data + (j + width * i) * bytePerPixel;
-                unsigned char y = pixelOffset[0];
+        const int CHUNK_SIZE = 128;
+        int chunksX = (width + CHUNK_SIZE - 1) / CHUNK_SIZE;
+        int chunksY = (height + CHUNK_SIZE - 1) / CHUNK_SIZE;
 
-                vertices.push_back(-height / 2.0f + height * i / (float)height);
-                vertices.push_back((int)y * yScale - yShift);
-                vertices.push_back(-width / 2.0f + width * j / (float)width);
+        chunks.reserve(chunksX * chunksY);
+
+        for (int cy = 0; cy < chunksY; cy++) {
+            for (int cx = 0; cx < chunksX; cx++) {
+                TerrainChunk chunk;
+                chunk.chunkPos = glm::vec2(cx, cy);
+
+                int startX = cx * CHUNK_SIZE;
+                int startY = cy * CHUNK_SIZE;
+                int endX = std::min(startX + CHUNK_SIZE + 1, width);
+                int endY = std::min(startY + CHUNK_SIZE + 1, height);
+
+                // Вершины
+                for (int i = startY; i < endY; i++) {
+                    for (int j = startX; j < endX; j++) {
+                        unsigned char *pixelOffset = data + (j + width * i) * bytePerPixel;
+                        unsigned char y = pixelOffset[0];
+
+                        chunk.vertices.push_back(j - width / 2.0f); // X
+                        chunk.vertices.push_back((int) y * yScale - yShift); // Y
+                        chunk.vertices.push_back(i - height / 2.0f); // Z
+                    }
+                }
+
+                // Индексы (triangle strips)
+                for (unsigned i = 0; i < (endY - startY) - 1; i++) {
+                    for (unsigned j = 0; j < (endX - startX); j++) {
+                        for (unsigned k = 0; k < 2; k++) {
+                            chunk.indices.push_back(j + (endX - startX) * (i + k));
+                        }
+                    }
+                }
+
+                chunk.numStrips = (endY - startY) - 1;
+                chunk.numTrisPerStrip = ((endX - startX)) * 2 - 2;
+
+                // OpenGL объекты
+                glGenVertexArrays(1, &chunk.VAO);
+                glBindVertexArray(chunk.VAO);
+
+                glGenBuffers(1, &chunk.VBO);
+                glBindBuffer(GL_ARRAY_BUFFER, chunk.VBO);
+                glBufferData(GL_ARRAY_BUFFER, chunk.vertices.size() * sizeof(float), chunk.vertices.data(),
+                             GL_STATIC_DRAW);
+
+                glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *) 0);
+                glEnableVertexAttribArray(0);
+
+                glGenBuffers(1, &chunk.IBO);
+                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, chunk.IBO);
+                glBufferData(GL_ELEMENT_ARRAY_BUFFER, chunk.indices.size() * sizeof(unsigned), chunk.indices.data(),
+                             GL_STATIC_DRAW);
+
+                chunks.push_back(chunk);
             }
         }
-        std::cout << "Loaded " << vertices.size() / 3 << " vertices" << std::endl;
+
         stbi_image_free(data);
 
-        for (unsigned i = 0; i < height - 1; i += rez) {
-            for (unsigned j = 0; j < width; j += rez) {
-                for (unsigned k = 0; k < 2; k++) {
-                    indices.push_back(j + width * (i + k * rez));
-                }
-            }
-        }
-        std::cout << "Loaded " << indices.size() << " indices" << std::endl;
-
-        numStrips = (height - 1) / rez;
-        numTrisPerStrip = (width / rez) * 2 - 2;
-        std::cout << "Created lattice of " << numStrips << " strips with " << numTrisPerStrip << " triangles each" << std::endl;
-        std::cout << "Created " << numStrips * numTrisPerStrip << " triangles total" << std::endl;
-
-        glGenVertexArrays(1, &terrainVAO);
-        glBindVertexArray(terrainVAO);
-
-        glGenBuffers(1, &terrainVBO);
-        glBindBuffer(GL_ARRAY_BUFFER, terrainVBO);
-        glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
-
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-        glEnableVertexAttribArray(0);
-
-        glGenBuffers(1, &terrainIBO);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, terrainIBO);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned), indices.data(), GL_STATIC_DRAW);
+        std::cout << "Created " << chunks.size() << " chunks (" << chunksX << "x" << chunksY << ")" << std::endl;
     }
 
-    void render() const {
+    void render(const Camera &camera) const {
         shader.use();
-        glBindVertexArray(terrainVAO);
-        for (unsigned strip = 0; strip < numStrips; strip++) {
-            glDrawElements(GL_TRIANGLE_STRIP,
-                           numTrisPerStrip + 2,
-                           GL_UNSIGNED_INT,
-                           (void*)(sizeof(unsigned) * (numTrisPerStrip + 2) * strip));
+
+        const float renderDistance = 500.0f;
+        const int CHUNK_SIZE = 128;
+
+        for (const auto &chunk: chunks) {
+            // Центр чанка теперь по центру его координат
+            glm::vec3 chunkCenter = glm::vec3(
+                chunk.chunkPos.x * CHUNK_SIZE - width / 2.0f + CHUNK_SIZE / 2.0f,
+                0.0f,
+                chunk.chunkPos.y * CHUNK_SIZE - height / 2.0f + CHUNK_SIZE / 2.0f
+            );
+
+            float dist = glm::distance(camera.Position, chunkCenter);
+            if (dist > renderDistance)
+                continue;
+
+            glBindVertexArray(chunk.VAO);
+            for (unsigned strip = 0; strip < chunk.numStrips; strip++) {
+                glDrawElements(GL_TRIANGLE_STRIP,
+                               chunk.numTrisPerStrip + 2,
+                               GL_UNSIGNED_INT,
+                               (void *) (sizeof(unsigned) * (chunk.numTrisPerStrip + 2) * strip));
+            }
         }
     }
 
     ~HeightMap() {
-        glDeleteVertexArrays(1, &terrainVAO);
-        glDeleteBuffers(1, &terrainVBO);
-        glDeleteBuffers(1, &terrainIBO);
+        for (auto &chunk: chunks) {
+            glDeleteVertexArrays(1, &chunk.VAO);
+            glDeleteBuffers(1, &chunk.VBO);
+            glDeleteBuffers(1, &chunk.IBO);
+        }
     }
 
 private:
-    int width, height;
-    unsigned int terrainVAO, terrainVBO, terrainIBO;
-    std::vector<float> vertices;
-    std::vector<unsigned> indices;
-    int numStrips, numTrisPerStrip;
-    Shader& shader;
+    int width = 0, height = 0;
+    Shader &shader;
+    std::vector<TerrainChunk> chunks;
 };

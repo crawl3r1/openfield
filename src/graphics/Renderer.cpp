@@ -97,7 +97,7 @@ void Renderer::renderScene(Camera &camera) const {
 
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom),
                                             (float) SCR_WIDTH / (float) SCR_HEIGHT,
-                                            0.1f, 100.0f);
+                                            0.1f, 500.0f);
     glm::mat4 view = camera.GetViewMatrix();
 
     // Default model rendering
@@ -132,7 +132,7 @@ void Renderer::renderSkybox(Camera &camera) const {
     glm::mat4 view = glm::mat4(glm::mat3(camera.GetViewMatrix()));
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom),
                                             (float) SCR_WIDTH / (float) SCR_HEIGHT,
-                                            0.1f, 100.0f);
+                                            0.1f, 500.0f);
     skyboxShader.setMat4("view", view);
     skyboxShader.setMat4("projection", projection);
 
@@ -150,12 +150,12 @@ void Renderer::renderTerrain(HeightMap& terrain, Camera &camera, const Shader& s
     shader.use();
 
     // view/projection
-    glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH/(float)SCR_HEIGHT, 0.1f, 100.0f);
+    glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH/(float)SCR_HEIGHT, 0.1f, 1000.0f);
     glm::mat4 view = camera.GetViewMatrix();
     shader.use();
     shader.setMat4("projection", projection);
     shader.setMat4("view", view);
     shader.setMat4("model", glm::mat4(1.0f));
 
-    terrain.render();
+    terrain.render(camera);
 }
