@@ -57,7 +57,13 @@ int main() {
     renderer.addModel(&mountainCat2, &pbrShader, glm::vec3(0, 0, 0));
 
     // HeightMaps
-    HeightMap terrain("res/textures/terrain/iceland_heightmap.png", heightMapShader);
+    HeightMap terrain(
+        "res/textures/terrain/iceland_heightmap.png",
+        heightMapShader,
+        "res/textures/terrain/omgsleeping.jpg",
+        "res/textures/terrain/terrain.png",
+        "res/textures/terrain/steamava.png"
+    );
 
     // Spawning in center of model.
     glm::vec3 center = mountainCat.GetCenter();

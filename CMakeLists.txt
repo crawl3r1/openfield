@@ -53,6 +53,10 @@ add_executable(openfield src/main.cpp
         src/graphics/Terrain.cpp
         src/graphics/Terrain.h
         src/graphics/Heightmap.h
+        src/graphics/PbrTexture.cpp
+        src/graphics/PbrTexture.h
+        src/graphics/PbrEnvironment.cpp
+        src/graphics/PbrEnvironment.h
 )
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")

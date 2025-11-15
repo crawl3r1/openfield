@@ -110,6 +110,7 @@ void Renderer::renderScene(Camera &camera) const {
         shader->setMat4("view", view);
         shader->setVec3("viewPos", camera.Position);
 
+
         lights.apply(*shader);
 
         if (shader->type == ShaderType::PBR) {

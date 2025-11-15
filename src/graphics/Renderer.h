@@ -44,5 +44,4 @@ public:
 
 private:
     void initSkybox();
-
 };
