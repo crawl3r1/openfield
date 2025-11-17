@@ -57,6 +57,10 @@ add_executable(openfield src/main.cpp
         src/graphics/PbrTexture.h
         src/graphics/PbrEnvironment.cpp
         src/graphics/PbrEnvironment.h
+        src/graphics/PBR/PBRMaterial.cpp
+        src/graphics/PBR/PBRMaterial.h
+        src/graphics/PBR/IBLPrecompute.cpp
+        src/graphics/PBR/IBLPrecompute.h
 )
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")

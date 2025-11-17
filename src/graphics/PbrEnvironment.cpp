@@ -11,7 +11,7 @@ PbrEnvironment::PbrEnvironment(const std::string &hdrPath) {
     Shader equirectToCubemap("res/shaders/pbr/equirect_to_cubemap.vert", "res/shaders/pbr/equirect_to_cubemap.frag");
     Shader irradianceShader("res/shaders/pbr/irradiance_convolution.vert",
                             "res/shaders/pbr/irradiance_convolution.frag");
-    Shader prefilterShader("res/shaders/pbr/prefilter.vert", "res/shaders/pbr/prefilter.frag");
+    Shader prefilterShader("res/shaders/pbr/prefilter.frag", "res/shaders/pbr/prefilter.frag");
     Shader brdfShader("res/shaders/pbr/brdf.vert", "res/shaders/brdf.frag");
 
     createEnvCubemap(equirectToCubemap);

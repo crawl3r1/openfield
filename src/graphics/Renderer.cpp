@@ -29,11 +29,25 @@ Renderer::~Renderer() {
     glDeleteBuffers(1, &skyboxVBO);
 }
 
+void Renderer::initIBL(const std::string &hdrPath) {
+    ibl = std::make_unique<IBLPrecompute>();
+    ibl->init(hdrPath);
+}
+
 void Renderer::addModel(Model *model, Shader *shader, const glm::vec3 &position) {
     RenderObject obj{};
     obj.model = model;
     obj.shader = shader;
     obj.transform = glm::translate(glm::mat4(1.0f), position);
+    objects.push_back(obj);
+}
+
+void Renderer::addPBRModel(Model *model, Shader *shader, const glm::vec3 &position, const std::string &pbrFolder) {
+    RenderObject obj;
+    obj.model = model;
+    obj.shader = shader;
+    obj.transform = glm::translate(glm::mat4(1.0f), position);
+    obj.pbrMaterial = std::make_shared<PBRMaterial>(PBRMaterial::fromFolder(pbrFolder));
     objects.push_back(obj);
 }
 
@@ -101,7 +115,8 @@ void Renderer::renderScene(Camera &camera) const {
     glm::mat4 view = camera.GetViewMatrix();
 
     // Default model rendering
-    for (auto &obj: objects) {
+    for (const auto &obj: objects) {
+        if (!obj.model || !obj.shader) continue;
         Shader *shader = obj.shader;
         shader->use();
 
@@ -110,8 +125,15 @@ void Renderer::renderScene(Camera &camera) const {
         shader->setMat4("view", view);
         shader->setVec3("viewPos", camera.Position);
 
-
         lights.apply(*shader);
+
+        if (ibl && shader->type == ShaderType::PBR) {
+            ibl->bindMaps(*shader);
+        }
+
+        if (obj.pbrMaterial) {
+            obj.pbrMaterial->bind(*shader, 3);
+        }
 
         if (shader->type == ShaderType::PBR) {
             // Material (тут можно потом параметризовать для разных моделей)
@@ -126,6 +148,8 @@ void Renderer::renderScene(Camera &camera) const {
 }
 
 void Renderer::renderSkybox(Camera &camera) const {
+    if (!ibl) return;
+
     glDepthFunc(GL_LEQUAL);
     glDepthMask(GL_FALSE);
 
@@ -137,26 +161,41 @@ void Renderer::renderSkybox(Camera &camera) const {
     skyboxShader.setMat4("view", view);
     skyboxShader.setMat4("projection", projection);
 
-    glBindVertexArray(skyboxVAO);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
-    glDrawArrays(GL_TRIANGLES, 0, 36);
-    glBindVertexArray(0);
 
-    glDepthFunc(GL_LESS);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, ibl->getEnvCubemap());
+    glBindVertexArray(skyboxVAO);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+    // glBindVertexArray(0);
+
     glDepthMask(GL_TRUE);
+    glDepthFunc(GL_LESS);
+
+    // glBindVertexArray(skyboxVAO);
+    // glActiveTexture(GL_TEXTURE0);
+    // glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
+    // glDrawArrays(GL_TRIANGLES, 0, 36);
+    // glBindVertexArray(0);
+    //
+    // glDepthFunc(GL_LESS);
+    // glDepthMask(GL_TRUE);
 }
 
-void Renderer::renderTerrain(HeightMap& terrain, Camera &camera, const Shader& shader) const {
+void Renderer::renderTerrain(HeightMap& terrain, Camera &camera, Shader& shader) const {
     shader.use();
 
     // view/projection
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH/(float)SCR_HEIGHT, 0.1f, 1000.0f);
     glm::mat4 view = camera.GetViewMatrix();
-    shader.use();
+    glm::mat4 model = glm::mat4(1.0f);
+    // shader.use();
+    shader.setMat4("model", model);
     shader.setMat4("projection", projection);
     shader.setMat4("view", view);
-    shader.setMat4("model", glm::mat4(1.0f));
+    shader.setVec3("viewPos", camera.Position);
+
+    if (ibl) ibl->bindMaps(shader);
+    lights.apply(shader);
 
     terrain.render(camera);
 }

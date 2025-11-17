@@ -46,34 +46,40 @@ int main() {
         renderer.pointLights.push_back(light);
     }
 
+    glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+
     // Shaders
     Shader pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag", ShaderType::PBR);
     Shader heightMapShader("res/shaders/heightmap.vert", "res/shaders/heightmap.frag");
 
+    renderer.initIBL("res/textures/HDR/hillside.hdr");
+    // renderer.addPBRModel(&sphere, &pbrShader, glm::vec3(-3, 0, 0), "res/textures/pbr/rusted_iron");
+    // PBRMaterial mud = PBRMaterial::fromFolder("res/textures/PBR/grass");
+
     // Models
-    Model mountainCat("res/models/mountain_cat/mountaincat.obj");
-    Model mountainCat2("res/models/mountain_cat/mountaincat.obj");
-    renderer.addModel(&mountainCat, &pbrShader, glm::vec3(0, 0, 0));
-    renderer.addModel(&mountainCat2, &pbrShader, glm::vec3(0, 0, 0));
+    // Model mountainCat("res/models/mountain_cat/mountaincat.obj");
+    // Model mountainCat2("res/models/mountain_cat/mountaincat.obj");
+    // renderer.addModel(&mountainCat, &pbrShader, glm::vec3(0, 0, 0));
+    // renderer.addModel(&mountainCat2, &pbrShader, glm::vec3(0, 0, 0));
 
     // HeightMaps
     HeightMap terrain(
         "res/textures/terrain/iceland_heightmap.png",
         heightMapShader,
-        "res/textures/terrain/omgsleeping.jpg",
-        "res/textures/terrain/terrain.png",
-        "res/textures/terrain/steamava.png"
+        "res/textures/PBR/aerial_grass/albedo.png",
+        "res/textures/PBR/aerial_grass/normal.png",
+        "res/textures/PBR/aerial_grass/arm.png"
     );
 
     // Spawning in center of model.
-    glm::vec3 center = mountainCat.GetCenter();
-    camera.Position = center + glm::vec3(0.0f, 2.0f, 3.0f);
-    camera.Front = glm::normalize(center - camera.Position);
+    // glm::vec3 center = mountainCat.GetCenter();
+    camera.Position = glm::vec3(0.0f, 20.0f, 3.0f);
+    // camera.Front = glm::normalize(center - camera.Position);
 
     float deltaTime = 0.0f;
     float lastFrame = 0.0f;
 
-
+    std::cout << "GPU: " << glGetString(GL_RENDERER) << std::endl;
     // Main render cycle
     while (!glfwWindowShouldClose(window.getGLFWwindow())) {
         float currentFrame = static_cast<float>(glfwGetTime());

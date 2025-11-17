@@ -20,9 +20,9 @@ struct TerrainChunk {
 class HeightMap {
 public:
     HeightMap(const std::string &path, Shader &shader,
-              const std::string &grassTexPath,
-              const std::string &rockTexPath,
-              const std::string &snowTexPath)
+              const std::string &albedoPath,
+              const std::string &normalPath,
+              const std::string &armPath)
         : shader(shader)
     {
         stbi_set_flip_vertically_on_load(true);
@@ -64,22 +64,57 @@ public:
                 int endX = std::min(startX + CHUNK_SIZE + 1, width);
                 int endY = std::min(startY + CHUNK_SIZE + 1, height);
 
+                // --- Генерация вершин с TBN ---
                 for (int i = startY; i < endY; i++) {
                     for (int j = startX; j < endX; j++) {
                         float y = heights[j + width * i];
+                        glm::vec3 pos = glm::vec3(j - width / 2.0f, y, i - height / 2.0f);
                         glm::vec3 n = calcNormal(j, i);
 
-                        chunk.vertices.push_back(j - width / 2.0f);  // X
-                        chunk.vertices.push_back(y);                 // Y
-                        chunk.vertices.push_back(i - height / 2.0f); // Z
-                        chunk.vertices.push_back(n.x);               // NX
-                        chunk.vertices.push_back(n.y);               // NY
-                        chunk.vertices.push_back(n.z);               // NZ
-                        chunk.vertices.push_back((float)j / width);  // U
-                        chunk.vertices.push_back((float)i / height); // V
+                        // UV
+                        float u = (float)j / width;
+                        float v = (float)i / height;
+
+                        // --- TBN: вычисляем по соседям ---
+                        glm::vec3 rightPos = glm::vec3(
+                            j + 1 < endX ? (j + 1 - width / 2.0f) : pos.x,
+                            j + 1 < endX ? heights[j + 1 + width * i] : y,
+                            pos.z
+                        );
+                        glm::vec3 upPos = glm::vec3(
+                            pos.x,
+                            i + 1 < endY ? heights[j + width * (i + 1)] : y,
+                            i + 1 < endY ? (i + 1 - height / 2.0f) : pos.z
+                        );
+
+                        glm::vec3 right = rightPos - pos;
+                        glm::vec3 up = upPos - pos;
+
+                        glm::vec2 uvRight = glm::vec2(1.0f / width, 0.0f);
+                        glm::vec2 uvUp = glm::vec2(0.0f, 1.0f / height);
+
+                        glm::vec3 T = glm::normalize(right * uvUp.t - up * uvRight.t);
+                        glm::vec3 B = glm::normalize(glm::cross(n, T));
+
+                        // --- Заполняем вершину ---
+                        chunk.vertices.push_back(pos.x);  // X
+                        chunk.vertices.push_back(pos.y);  // Y
+                        chunk.vertices.push_back(pos.z);  // Z
+                        chunk.vertices.push_back(n.x);    // NX
+                        chunk.vertices.push_back(n.y);    // NY
+                        chunk.vertices.push_back(n.z);    // NZ
+                        chunk.vertices.push_back(u);      // U
+                        chunk.vertices.push_back(v);      // V
+                        chunk.vertices.push_back(T.x);    // TX
+                        chunk.vertices.push_back(T.y);    // TY
+                        chunk.vertices.push_back(T.z);    // TZ
+                        chunk.vertices.push_back(B.x);    // BX
+                        chunk.vertices.push_back(B.y);    // BY
+                        chunk.vertices.push_back(B.z);    // BZ
                     }
                 }
 
+                // --- Индексы ---
                 for (unsigned i = 0; i < (endY - startY) - 1; i++) {
                     for (unsigned j = 0; j < (endX - startX); j++) {
                         for (unsigned k = 0; k < 2; k++) {
@@ -91,6 +126,7 @@ public:
                 chunk.numStrips = (endY - startY) - 1;
                 chunk.numTrisPerStrip = ((endX - startX)) * 2 - 2;
 
+                // --- VAO/VBO/IBO ---
                 glGenVertexArrays(1, &chunk.VAO);
                 glBindVertexArray(chunk.VAO);
 
@@ -99,14 +135,25 @@ public:
                 glBufferData(GL_ARRAY_BUFFER, chunk.vertices.size() * sizeof(float),
                              chunk.vertices.data(), GL_STATIC_DRAW);
 
-                glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
+                // layout(location = 0) pos
+                glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)0);
                 glEnableVertexAttribArray(0);
 
-                glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
+                // layout(location = 1) normal
+                glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(3 * sizeof(float)));
                 glEnableVertexAttribArray(1);
 
-                glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
+                // layout(location = 2) uv
+                glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(6 * sizeof(float)));
                 glEnableVertexAttribArray(2);
+
+                // layout(location = 3) tangent
+                glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(8 * sizeof(float)));
+                glEnableVertexAttribArray(3);
+
+                // layout(location = 4) bitangent
+                glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(11 * sizeof(float)));
+                glEnableVertexAttribArray(4);
 
                 glGenBuffers(1, &chunk.IBO);
                 glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, chunk.IBO);
@@ -120,24 +167,31 @@ public:
         stbi_image_free(data);
         std::cout << "Created " << chunks.size() << " chunks (" << chunksX << "x" << chunksY << ")" << std::endl;
 
-        grassTex = loadTexture(grassTexPath);
-        rockTex  = loadTexture(rockTexPath);
-        snowTex  = loadTexture(snowTexPath);
+        // --- PBR текстуры ---
+        albedoTex = loadTexture(albedoPath);
+        normalTex = loadTexture(normalPath);
+        armTex    = loadTexture(armPath);
+
+        std::cout << "PBR Terrain loaded: " << albedoPath << std::endl;
     }
 
     void render(const Camera &camera) const {
         shader.use();
 
-        shader.setInt("texGrass", 0);
-        shader.setInt("texRock", 1);
-        shader.setInt("texSnow", 2);
+        shader.setInt("albedoMap", 0);
+        shader.setInt("normalMap", 1);
+        shader.setInt("armMap", 2);
+        shader.setVec3("ViewPos", camera.Position);
+        float distToCenter = glm::distance(camera.Position, glm::vec3(width*0.5f, 0, height*0.5f));
+        float lod = clamp(distToCenter / 300.0f, 0.0f, 1.0f);
+        shader.setFloat("lod", lod);
 
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, grassTex);
+        glBindTexture(GL_TEXTURE_2D, albedoTex);
         glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, rockTex);
+        glBindTexture(GL_TEXTURE_2D, normalTex);
         glActiveTexture(GL_TEXTURE2);
-        glBindTexture(GL_TEXTURE_2D, snowTex);
+        glBindTexture(GL_TEXTURE_2D, armTex);
 
         const float renderDistance = 500.0f;
         const int CHUNK_SIZE = 128;
@@ -168,9 +222,9 @@ public:
             glDeleteBuffers(1, &chunk.VBO);
             glDeleteBuffers(1, &chunk.IBO);
         }
-        glDeleteTextures(1, &grassTex);
-        glDeleteTextures(1, &rockTex);
-        glDeleteTextures(1, &snowTex);
+        glDeleteTextures(1, &albedoTex);
+        glDeleteTextures(1, &normalTex);
+        glDeleteTextures(1, &armTex);
     }
 
 private:
@@ -178,7 +232,7 @@ private:
     Shader &shader;
     std::vector<TerrainChunk> chunks;
     std::vector<float> heights;
-    unsigned int grassTex = 0, rockTex = 0, snowTex = 0;
+    unsigned int albedoTex = 0, normalTex = 0, armTex = 0;
 
     glm::vec3 calcNormal(int x, int y) const {
         float hL = getHeight(x - 1, y);
@@ -211,6 +265,12 @@ private:
             GLenum format = (tc == 4) ? GL_RGBA : GL_RGB;
             glTexImage2D(GL_TEXTURE_2D, 0, format, tw, th, 0, format, GL_UNSIGNED_BYTE, texData);
             glGenerateMipmap(GL_TEXTURE_2D);
+            // --- ANISOTROPIC FILTERING ---
+            GLfloat maxAniso = 0.0f;
+            glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAniso);
+            if (maxAniso > 0.0f) {
+                glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+            }
             std::cout << "Loaded texture: " << path << std::endl;
         } else {
             std::cout << "Failed to load texture: " << path << std::endl;
