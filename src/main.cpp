@@ -9,6 +9,9 @@
 #include <iostream>
 
 #include "graphics/Heightmap.h"
+#include "graphics/Water.h"
+#include "graphics/Water/WaterRenderer.h"
+#include "graphics/Water/WaterShader.h"
 
 int main() {
     const unsigned int SCR_WIDTH = 1920;
@@ -71,6 +74,9 @@ int main() {
         "res/textures/PBR/aerial_grass/arm.png"
     );
 
+    Water water(20000.0f, 6.0f);
+
+
     // Spawning in center of model.
     // glm::vec3 center = mountainCat.GetCenter();
     camera.Position = glm::vec3(0.0f, 20.0f, 3.0f);
@@ -80,6 +86,21 @@ int main() {
     float lastFrame = 0.0f;
 
     std::cout << "GPU: " << glGetString(GL_RENDERER) << std::endl;
+
+    glm::mat4 projection = glm::perspective(
+        glm::radians(camera.Zoom),
+        (float) SCR_WIDTH / (float) SCR_HEIGHT,
+        0.1f,
+        1000.0f
+    );
+
+
+    Loader loader;
+    WaterShader waterShader;
+    WaterRenderer waterRenderer(loader, &waterShader, projection);
+    vector<WaterTile> waters;
+    waters.emplace_back(75.0f, 75.0f, 0);
+
     // Main render cycle
     while (!glfwWindowShouldClose(window.getGLFWwindow())) {
         float currentFrame = static_cast<float>(glfwGetTime());
@@ -95,6 +116,8 @@ int main() {
         // render Scene and Skybox
         renderer.renderTerrain(terrain, camera, heightMapShader);
         renderer.renderScene(camera);
+        waterRenderer.render(waters, camera);
+        // water.render(camera, *renderer.ibl, deltaTime, terrain);
         renderer.renderSkybox(camera);
 
         // Swap buffers and poll events

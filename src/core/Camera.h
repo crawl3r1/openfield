@@ -16,7 +16,7 @@ enum Camera_Movement {
 
 const float YAW = -90.0f;
 const float PITCH = 0.0f;
-const float SPEED = 10.0f;
+const float SPEED = 100.0f;
 const float SENSITIVITY = 0.1f;
 const float ZOOM = 70.0f;
 
@@ -34,8 +34,12 @@ public:
     float MouseSensitivity;
     float Zoom;
 
-    Camera(glm::vec3 position = glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f), float yaw = YAW, float pitch = PITCH)
-    : Front(glm::vec3(0.0f, 0.0f, -1.0f)), MovementSpeed(SPEED), MouseSensitivity(SENSITIVITY), Zoom(ZOOM)
+    Camera(glm::vec3 position = glm::vec3(0.0f, 0.0f, 0.0f),
+           glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f),
+           float yaw = YAW,
+           float pitch = PITCH)
+    : Front(glm::vec3(0.0f, 0.0f, -1.0f)), MovementSpeed(SPEED),
+      MouseSensitivity(SENSITIVITY), Zoom(ZOOM)
     {
         Position = position;
         WorldUp = up;
@@ -44,8 +48,11 @@ public:
         updateCameraVectors();
     }
 
-    Camera(float posX, float posY, float posZ, float upX, float upY, float upZ, float yaw, float pitch)
-    : Front(glm::vec3(0.0f, 0.0f, -1.0f)), MovementSpeed(SPEED), MouseSensitivity(SENSITIVITY), Zoom(ZOOM)
+    Camera(float posX, float posY, float posZ,
+           float upX, float upY, float upZ,
+           float yaw, float pitch)
+    : Front(glm::vec3(0.0f, 0.0f, -1.0f)), MovementSpeed(SPEED),
+      MouseSensitivity(SENSITIVITY), Zoom(ZOOM)
     {
         Position = glm::vec3(posX, posY, posZ);
         WorldUp = glm::vec3(upX, upY, upZ);
@@ -55,29 +62,24 @@ public:
     }
 
     glm::mat4 GetViewMatrix(){
-        return glm::lookAt(Position, Position + Front, Up);
+        return glm::lookAt(Position, Position + Front, WorldUp);
     }
 
     void ProcessKeyboard(Camera_Movement direction, float deltaTime){
         float velocity = MovementSpeed * deltaTime;
-        if (direction == FORWARD)
-            Position += Front * velocity;
-        if (direction == BACKWARD)
-            Position -= Front * velocity;
-        if (direction == LEFT)
-            Position -= Right * velocity;
-        if (direction == RIGHT)
-            Position += Right * velocity;
-        if (direction == TOP)
-            Position += WorldUp * velocity;
-        if (direction == BOTTOM)
-            Position -= WorldUp * velocity;
+        if (direction == FORWARD)  Position += Front * velocity;
+        if (direction == BACKWARD) Position -= Front * velocity;
+        if (direction == LEFT)     Position -= Right * velocity;
+        if (direction == RIGHT)    Position += Right * velocity;
+        if (direction == TOP)      Position += WorldUp * velocity;
+        if (direction == BOTTOM)   Position -= WorldUp * velocity;
     }
 
     void ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainPitch = true){
         yoffset *= MouseSensitivity;
         xoffset *= MouseSensitivity;
-        Yaw += xoffset;
+
+        Yaw   += xoffset;
         Pitch += yoffset;
 
         if (constrainPitch){
@@ -88,12 +90,16 @@ public:
         updateCameraVectors();
     }
 
-    void ProcessMouseScroll(float yoffset)
-    {
+    void ProcessMouseScroll(float yoffset){
         Zoom -= (float)yoffset;
         Zoom = std::max(Zoom, 1.0f);
         Zoom = std::min(Zoom, 70.0f);
     }
+
+    // === ДОБАВЛЕННЫЕ ФУНКЦИИ (как в ThinMatrix) ===
+    float getPitch() const { return Pitch; }
+    float getYaw()   const { return Yaw; }
+    glm::vec3 getPosition() const { return Position; }
 
 private:
     void updateCameraVectors(){
@@ -101,11 +107,11 @@ private:
         front.x = cos(glm::radians(Yaw)) * cos(glm::radians(Pitch));
         front.y = sin(glm::radians(Pitch));
         front.z = sin(glm::radians(Yaw)) * cos(glm::radians(Pitch));
+
         Front = glm::normalize(front);
         Right = glm::normalize(glm::cross(Front, WorldUp));
-        Up = glm::normalize(glm::cross(Right, Front));
+        Up    = glm::normalize(glm::cross(Right, Front));
     }
 };
-
 
 #endif //OPENFIELD_CAMERA_H

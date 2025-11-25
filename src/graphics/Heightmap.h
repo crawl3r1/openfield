@@ -7,6 +7,7 @@
 #include <stb_image.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <algorithm> // для std::min, std::clamp
 
 struct TerrainChunk {
     unsigned int VAO = 0, VBO = 0, IBO = 0;
@@ -32,6 +33,19 @@ public:
             std::cout << "Failed to load heightmap: " << path << std::endl;
             return;
         }
+
+        // Убедимся, что выравнивание байтов установлено правильно (важно для 1-канальных текстур)
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+        // <<< НОВАЯ ТЕКСТУРА ДЛЯ WATER CLIP >>>
+        glGenTextures(1, &heightmapTexID);
+        glBindTexture(GL_TEXTURE_2D, heightmapTexID);
+        // одноканальная текстура (R8)
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, width, height, 0, GL_RED, GL_UNSIGNED_BYTE, data);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
         std::cout << "Loaded heightmap of size " << width << "x" << height << std::endl;
 
@@ -64,21 +78,20 @@ public:
                 int endX = std::min(startX + CHUNK_SIZE + 1, width);
                 int endY = std::min(startY + CHUNK_SIZE + 1, height);
 
-                // --- Генерация вершин с TBN ---
+                // собираем вершины чанка
                 for (int i = startY; i < endY; i++) {
                     for (int j = startX; j < endX; j++) {
                         float y = heights[j + width * i];
                         glm::vec3 pos = glm::vec3(j - width / 2.0f, y, i - height / 2.0f);
                         glm::vec3 n = calcNormal(j, i);
 
-                        // UV
-                        float u = (float)j / width;
-                        float v = (float)i / height;
+                        float u = (float)j / (float)width;
+                        float v = (float)i / (float)height;
 
-                        // --- TBN: вычисляем по соседям ---
+                        // вычисляем направляющие для TBN
                         glm::vec3 rightPos = glm::vec3(
                             j + 1 < endX ? (j + 1 - width / 2.0f) : pos.x,
-                            j + 1 < endX ? heights[j + 1 + width * i] : y,
+                            j + 1 < endX ? heights[(j + 1) + width * i] : y,
                             pos.z
                         );
                         glm::vec3 upPos = glm::vec3(
@@ -90,43 +103,51 @@ public:
                         glm::vec3 right = rightPos - pos;
                         glm::vec3 up = upPos - pos;
 
-                        glm::vec2 uvRight = glm::vec2(1.0f / width, 0.0f);
-                        glm::vec2 uvUp = glm::vec2(0.0f, 1.0f / height);
+                        glm::vec2 uvRight = glm::vec2(1.0f / (float)width, 0.0f);
+                        glm::vec2 uvUp    = glm::vec2(0.0f, 1.0f / (float)height);
 
-                        glm::vec3 T = glm::normalize(right * uvUp.t - up * uvRight.t);
+                        // ! Исправлено: используем .y и .x вместо несуществующих .t
+                        glm::vec3 T = glm::normalize(right * uvUp.y - up * uvRight.x);
                         glm::vec3 B = glm::normalize(glm::cross(n, T));
 
-                        // --- Заполняем вершину ---
-                        chunk.vertices.push_back(pos.x);  // X
-                        chunk.vertices.push_back(pos.y);  // Y
-                        chunk.vertices.push_back(pos.z);  // Z
-                        chunk.vertices.push_back(n.x);    // NX
-                        chunk.vertices.push_back(n.y);    // NY
-                        chunk.vertices.push_back(n.z);    // NZ
-                        chunk.vertices.push_back(u);      // U
-                        chunk.vertices.push_back(v);      // V
-                        chunk.vertices.push_back(T.x);    // TX
-                        chunk.vertices.push_back(T.y);    // TY
-                        chunk.vertices.push_back(T.z);    // TZ
-                        chunk.vertices.push_back(B.x);    // BX
-                        chunk.vertices.push_back(B.y);    // BY
-                        chunk.vertices.push_back(B.z);    // BZ
+                        // ---- vertex layout (14 floats) ----
+                        chunk.vertices.push_back(pos.x); // 0
+                        chunk.vertices.push_back(pos.y); // 1
+                        chunk.vertices.push_back(pos.z); // 2
+                        chunk.vertices.push_back(n.x);   // 3
+                        chunk.vertices.push_back(n.y);   // 4
+                        chunk.vertices.push_back(n.z);   // 5
+                        chunk.vertices.push_back(u);     // 6
+                        chunk.vertices.push_back(v);     // 7
+                        chunk.vertices.push_back(T.x);   // 8
+                        chunk.vertices.push_back(T.y);   // 9
+                        chunk.vertices.push_back(T.z);   //10
+                        chunk.vertices.push_back(B.x);   //11
+                        chunk.vertices.push_back(B.y);   //12
+                        chunk.vertices.push_back(B.z);   //13
                     }
                 }
 
-                // --- Индексы ---
-                for (unsigned i = 0; i < (endY - startY) - 1; i++) {
-                    for (unsigned j = 0; j < (endX - startX); j++) {
-                        for (unsigned k = 0; k < 2; k++) {
-                            chunk.indices.push_back(j + (endX - startX) * (i + k));
-                        }
+                // генерируем индексы для треугольной полосы (triangle strip) по строкам
+                unsigned widthChunk = (unsigned)(endX - startX);
+                unsigned heightChunk = (unsigned)(endY - startY);
+
+                // для каждой полосы (между строками) добавляем widthChunk * 2 индексов
+                for (unsigned i = 0; i < heightChunk - 1; i++) {
+                    for (unsigned j = 0; j < widthChunk; j++) {
+                        // вершина из строки i
+                        chunk.indices.push_back(j + widthChunk * i);
+                        // вершина из строки i+1
+                        chunk.indices.push_back(j + widthChunk * (i + 1));
                     }
                 }
 
-                chunk.numStrips = (endY - startY) - 1;
-                chunk.numTrisPerStrip = ((endX - startX)) * 2 - 2;
+                // совместимость с рендером: ранее в render() делалось draw с count = numTrisPerStrip + 2
+                // чтобы итоговое количество элементов для draw = widthChunk * 2
+                chunk.numStrips = (int)heightChunk - 1;
+                chunk.numTrisPerStrip = (int)widthChunk * 2 - 2;
 
-                // --- VAO/VBO/IBO ---
+                // Загрузка в GPU
                 glGenVertexArrays(1, &chunk.VAO);
                 glBindVertexArray(chunk.VAO);
 
@@ -135,23 +156,15 @@ public:
                 glBufferData(GL_ARRAY_BUFFER, chunk.vertices.size() * sizeof(float),
                              chunk.vertices.data(), GL_STATIC_DRAW);
 
-                // layout(location = 0) pos
+                // layout: 0 pos(3), 1 normal(3), 2 tex(2), 3 T(3), 4 B(3)
                 glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)0);
                 glEnableVertexAttribArray(0);
-
-                // layout(location = 1) normal
                 glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(3 * sizeof(float)));
                 glEnableVertexAttribArray(1);
-
-                // layout(location = 2) uv
                 glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(6 * sizeof(float)));
                 glEnableVertexAttribArray(2);
-
-                // layout(location = 3) tangent
                 glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(8 * sizeof(float)));
                 glEnableVertexAttribArray(3);
-
-                // layout(location = 4) bitangent
                 glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(11 * sizeof(float)));
                 glEnableVertexAttribArray(4);
 
@@ -164,39 +177,40 @@ public:
             }
         }
 
-        stbi_image_free(data);
-        std::cout << "Created " << chunks.size() << " chunks (" << chunksX << "x" << chunksY << ")" << std::endl;
+        // Восстановим выравнивание по умолчанию (4)
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 
-        // --- PBR текстуры ---
+        stbi_image_free(data);
+        std::cout << "Created " << chunks.size() << " chunks" << std::endl;
+
         albedoTex = loadTexture(albedoPath);
         normalTex = loadTexture(normalPath);
         armTex    = loadTexture(armPath);
-
-        std::cout << "PBR Terrain loaded: " << albedoPath << std::endl;
     }
 
-    void render(const Camera &camera) const {
+    // Новая сигнатура: принимает projection и view, чтобы точно установить униформы в shader этого HeightMap
+    void render(const Camera &camera, const glm::mat4 &projection, const glm::mat4 &view) const {
         shader.use();
+
+        glm::mat4 model = glm::mat4(1.0f);
+
+        shader.setMat4("model", model);
+        shader.setMat4("projection", projection);
+        shader.setMat4("view", view);
+
+        shader.setVec3("ViewPos", camera.Position);
 
         shader.setInt("albedoMap", 0);
         shader.setInt("normalMap", 1);
         shader.setInt("armMap", 2);
-        shader.setVec3("ViewPos", camera.Position);
-        float distToCenter = glm::distance(camera.Position, glm::vec3(width*0.5f, 0, height*0.5f));
-        float lod = clamp(distToCenter / 300.0f, 0.0f, 1.0f);
-        shader.setFloat("lod", lod);
 
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, albedoTex);
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, normalTex);
-        glActiveTexture(GL_TEXTURE2);
-        glBindTexture(GL_TEXTURE_2D, armTex);
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, albedoTex);
+        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, normalTex);
+        glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, armTex);
 
-        const float renderDistance = 500.0f;
+        const float renderDistance = 800.0f;  // подкрути сам
         const int CHUNK_SIZE = 128;
-
-        for (const auto &chunk: chunks) {
+        for (const auto &chunk : chunks) {
             glm::vec3 chunkCenter = glm::vec3(
                 chunk.chunkPos.x * CHUNK_SIZE - width / 2.0f + CHUNK_SIZE / 2.0f,
                 0.0f,
@@ -204,7 +218,8 @@ public:
             );
 
             float dist = glm::distance(camera.Position, chunkCenter);
-            if (dist > renderDistance) continue;
+            if (dist > renderDistance)
+                continue;
 
             glBindVertexArray(chunk.VAO);
             for (unsigned strip = 0; strip < chunk.numStrips; strip++) {
@@ -214,18 +229,26 @@ public:
                                (void*)(sizeof(unsigned) * (chunk.numTrisPerStrip + 2) * strip));
             }
         }
+
+        glBindVertexArray(0);
     }
 
+
     ~HeightMap() {
-        for (auto &chunk: chunks) {
-            glDeleteVertexArrays(1, &chunk.VAO);
-            glDeleteBuffers(1, &chunk.VBO);
-            glDeleteBuffers(1, &chunk.IBO);
+        for (auto &chunk : chunks) {
+            if (chunk.VAO) glDeleteVertexArrays(1, &chunk.VAO);
+            if (chunk.VBO) glDeleteBuffers(1, &chunk.VBO);
+            if (chunk.IBO) glDeleteBuffers(1, &chunk.IBO);
         }
-        glDeleteTextures(1, &albedoTex);
-        glDeleteTextures(1, &normalTex);
-        glDeleteTextures(1, &armTex);
+        if (albedoTex) glDeleteTextures(1, &albedoTex);
+        if (normalTex) glDeleteTextures(1, &normalTex);
+        if (armTex) glDeleteTextures(1, &armTex);
+        if (heightmapTexID) glDeleteTextures(1, &heightmapTexID);
     }
+
+    // <<< ГЕТТЕРЫ ДЛЯ ВОДЫ >>>
+    unsigned int getHeightmapTexID() const { return heightmapTexID; }
+    glm::vec2 getTerrainScale() const { return glm::vec2((float)width, (float)height); }
 
 private:
     int width = 0, height = 0;
@@ -233,49 +256,52 @@ private:
     std::vector<TerrainChunk> chunks;
     std::vector<float> heights;
     unsigned int albedoTex = 0, normalTex = 0, armTex = 0;
+    unsigned int heightmapTexID = 0;   // <<< НОВАЯ ТЕКСТУРА >>>
 
     glm::vec3 calcNormal(int x, int y) const {
         float hL = getHeight(x - 1, y);
         float hR = getHeight(x + 1, y);
         float hD = getHeight(x, y - 1);
         float hU = getHeight(x, y + 1);
-        glm::vec3 n = glm::normalize(glm::vec3(hL - hR, 2.0f, hD - hU));
-        return n;
+        return glm::normalize(glm::vec3(hL - hR, 2.0f, hD - hU));
     }
 
     float getHeight(int x, int y) const {
-        if (x < 0 || x >= width || y < 0 || y >= height)
-            return 0.0f;
-        return heights[y * width + x];
+        // Клэмпим координаты к границам — исключаем возврат 0.0 за пределами,
+        // что могло давать артефакты на краю карты.
+        int cx = std::clamp(x, 0, width - 1);
+        int cy = std::clamp(y, 0, height - 1);
+        return heights[cy * width + cx];
     }
 
     unsigned int loadTexture(const std::string &path) const {
         unsigned int tex;
         glGenTextures(1, &tex);
         glBindTexture(GL_TEXTURE_2D, tex);
-
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-        int tw, th, tc;
-        unsigned char *texData = stbi_load(path.c_str(), &tw, &th, &tc, 0);
-        if (texData) {
-            GLenum format = (tc == 4) ? GL_RGBA : GL_RGB;
-            glTexImage2D(GL_TEXTURE_2D, 0, format, tw, th, 0, format, GL_UNSIGNED_BYTE, texData);
+        // Установим выравнивание для подстраховки (в loadTexture используем 1,
+        // иначе RGB ширина не кратна 4 может поломать загрузку)
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+        int w, h, c;
+        unsigned char* data = stbi_load(path.c_str(), &w, &h, &c, 0);
+        if (data) {
+            GLenum format = (c == 4) ? GL_RGBA : GL_RGB;
+            glTexImage2D(GL_TEXTURE_2D, 0, format, w, h, 0, format, GL_UNSIGNED_BYTE, data);
             glGenerateMipmap(GL_TEXTURE_2D);
-            // --- ANISOTROPIC FILTERING ---
             GLfloat maxAniso = 0.0f;
             glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAniso);
-            if (maxAniso > 0.0f) {
-                glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
-            }
-            std::cout << "Loaded texture: " << path << std::endl;
-        } else {
-            std::cout << "Failed to load texture: " << path << std::endl;
+            if (maxAniso > 0.0f) glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
         }
-        stbi_image_free(texData);
+        stbi_image_free(data);
+
+        // Восстанавливаем стандартное выравнивание (4)
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+
         return tex;
     }
 };

@@ -10,7 +10,6 @@
 #include "PBR/IBLPrecompute.h"
 
 #include "Heightmap.h"
-#include "Terrain.h"
 #include "PBR/PBRMaterial.h"
 
 struct RenderObject{

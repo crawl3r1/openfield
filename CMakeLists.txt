@@ -50,8 +50,6 @@ add_executable(openfield src/main.cpp
         src/graphics/LightManager.h
         src/graphics/Renderer.h
         src/graphics/Renderer.cpp
-        src/graphics/Terrain.cpp
-        src/graphics/Terrain.h
         src/graphics/Heightmap.h
         src/graphics/PbrTexture.cpp
         src/graphics/PbrTexture.h
@@ -61,6 +59,16 @@ add_executable(openfield src/main.cpp
         src/graphics/PBR/PBRMaterial.h
         src/graphics/PBR/IBLPrecompute.cpp
         src/graphics/PBR/IBLPrecompute.h
+        src/graphics/Water.cpp
+        src/graphics/Water.h
+        src/graphics/Water/WaterRenderer.cpp
+        src/graphics/Water/WaterRenderer.h
+        src/graphics/Water/RawModel.h
+        src/graphics/Water/WaterShader.cpp
+        src/graphics/Water/WaterShader.h
+        src/graphics/Water/Loader.h
+        src/graphics/Water/TextureData.h
+        src/graphics/Water/Loader.cpp
 )
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")

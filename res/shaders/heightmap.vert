@@ -17,21 +17,26 @@ uniform mat4 view;
 uniform mat4 projection;
 
 void main() {
+    // ==== World position ====
     vec4 worldPos = model * vec4(aPos, 1.0);
     FragPos = worldPos.xyz;
 
-    // Нормаль в world space
-    Normal = mat3(transpose(inverse(model))) * aNormal;
+    // ==== World normal ====
+    mat3 normalMatrix = mat3(transpose(inverse(model)));
+    Normal = normalize(normalMatrix * aNormal);
 
-    // TBN в world space
-    vec3 T = normalize(mat3(transpose(inverse(model))) * aTangent);
-    vec3 B = normalize(mat3(transpose(inverse(model))) * aBitangent);
-    vec3 N = normalize(Normal);
+    // ==== TBN in world-space ====
+    vec3 T = normalize(normalMatrix * aTangent);
+    vec3 B = normalize(normalMatrix * aBitangent);
+    vec3 N = Normal;
     TBN = mat3(T, B, N);
 
+    // ==== UV ====
     TexCoord = aTexCoord;
-    Height = aPos.y;
-    Slope = 1.0 - abs(aNormal.y);  // 0 = flat, 1 = steep
+
+    // ==== FIX: no more camera-dependent shading ====
+    Height = worldPos.y;
+    Slope  = 1.0 - abs(Normal.y);
 
     gl_Position = projection * view * worldPos;
 }

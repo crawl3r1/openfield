@@ -184,18 +184,13 @@ void Renderer::renderSkybox(Camera &camera) const {
 void Renderer::renderTerrain(HeightMap& terrain, Camera &camera, Shader& shader) const {
     shader.use();
 
-    // view/projection
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH/(float)SCR_HEIGHT, 0.1f, 1000.0f);
     glm::mat4 view = camera.GetViewMatrix();
-    glm::mat4 model = glm::mat4(1.0f);
-    // shader.use();
-    shader.setMat4("model", model);
-    shader.setMat4("projection", projection);
-    shader.setMat4("view", view);
-    shader.setVec3("viewPos", camera.Position);
 
+    // Здесь — shader для других задач (если нужен) — оставляем; но для террейна вызовем render с матрицами:
     if (ibl) ibl->bindMaps(shader);
     lights.apply(shader);
 
-    terrain.render(camera);
+    // ВЫЗЫВАЕМ НОВЫЙ render, чтобы HeightMap сам поставил свои униформы
+    terrain.render(camera, projection, view);
 }

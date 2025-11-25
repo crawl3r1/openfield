@@ -1,8 +1,6 @@
 #version 330 core
 out vec4 FragColor;
 
-// TODO: FIND ISSUES CAUSING BLUE TEXTURES AND FIX
-
 // --- Входные данные ---
 in vec3 FragPos;
 in vec3 Normal;
@@ -69,7 +67,7 @@ void main()
 {
     // ----- UV с LOD (близко — детально, далеко — крупно) -----
     float tiling = mix(5.0, 20.0, lod);
-    float offset = mix(0.05, 0.0, lod);
+    float offset = mix(0.01, 0.0, lod);
     vec2 uv = TexCoord * tiling + FragPos.xz * offset;
 
     // ----- Текстуры (всегда 3 сэмпла) -----
