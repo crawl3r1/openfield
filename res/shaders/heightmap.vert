@@ -16,10 +16,15 @@ uniform mat4 model;
 uniform mat4 view;
 uniform mat4 projection;
 
+uniform vec4 plane;
+
 void main() {
     // ==== World position ====
     vec4 worldPos = model * vec4(aPos, 1.0);
     FragPos = worldPos.xyz;
+
+    // clipping plane
+    gl_ClipDistance[0] = dot(worldPos, plane);
 
     // ==== World normal ====
     mat3 normalMatrix = mat3(transpose(inverse(model)));

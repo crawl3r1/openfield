@@ -1,5 +1,5 @@
-#include "WaterRenderer.h"
-#include "Maths.h" // Предполагаем, что Maths.h внутри папки Water или настроен include path
+#include "../headers/WaterRenderer.h"
+#include "../toolbox/Maths.h"
 
 WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader, const glm::mat4 &projectionMatrix) {
     this->shader = shader;
@@ -10,6 +10,18 @@ WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader, const glm::mat
 
     setUpVAO(loader);
 }
+
+WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader,
+                             const glm::mat4 &projectionMatrix, WaterFrameBuffers *fbos): fbos(fbos) {
+    this->shader = shader;
+
+    shader->use(); // В Java было start()
+    shader->loadProjectionMatrix(projectionMatrix);
+    glUseProgram(0); // В Java было stop()
+
+    setUpVAO(loader);
+}
+
 
 void WaterRenderer::render(const std::vector<WaterTile> &water, Camera &camera) {
     prepareRender(camera);

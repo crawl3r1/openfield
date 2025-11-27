@@ -5,7 +5,7 @@
 // Подключаем ваш базовый класс.
 // Если Shader.h лежит в корне, путь может быть "../Shader.h" или просто "Shader.h",
 // зависит от настроек include directories в IDE.
-#include "../Shader.h"
+#include "../../Shader.h"
 #include "glm/glm.hpp"
 
 // Forward declaration, чтобы не тянуть лишние хедеры сюда.

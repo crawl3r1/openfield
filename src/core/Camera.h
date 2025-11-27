@@ -99,7 +99,15 @@ public:
     // === ДОБАВЛЕННЫЕ ФУНКЦИИ (как в ThinMatrix) ===
     float getPitch() const { return Pitch; }
     float getYaw()   const { return Yaw; }
-    glm::vec3 getPosition() const { return Position; }
+    glm::vec3& getPosition() { return Position; }
+
+    void invertPitch() {
+        // Мы инвертируем только угол Pitch
+        Pitch = -Pitch;
+        // Затем мы должны пересчитать векторы Front, Right, Up,
+        // чтобы камера смотрела в правильном инвертированном направлении.
+        updateCameraVectors();
+    }
 
 private:
     void updateCameraVectors(){

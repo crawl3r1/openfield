@@ -1,8 +1,8 @@
-#include "WaterShader.h"
-#include "Maths.h"      // Судя по скриншоту, Maths.h лежит в папке Water
-#include "../../core/Camera.h" // Укажите правильный путь к Camera.h
+#include "../headers/WaterShader.h"
+#include "../toolbox/Maths.h"
+#include "../../../core/Camera.h"
 
-    WaterShader::WaterShader()
+WaterShader::WaterShader()
         : Shader(VERTEX_FILE, FRAGMENT_FILE, ShaderType::Water) {
         // В Java здесь вызывался bindAttributes() и getAllUniformLocations().
         // В вашем C++ классе Shader это не требуется:

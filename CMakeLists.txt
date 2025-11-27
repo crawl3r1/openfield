@@ -61,14 +61,17 @@ add_executable(openfield src/main.cpp
         src/graphics/PBR/IBLPrecompute.h
         src/graphics/Water.cpp
         src/graphics/Water.h
-        src/graphics/Water/WaterRenderer.cpp
-        src/graphics/Water/WaterRenderer.h
-        src/graphics/Water/RawModel.h
-        src/graphics/Water/WaterShader.cpp
-        src/graphics/Water/WaterShader.h
-        src/graphics/Water/Loader.h
-        src/graphics/Water/TextureData.h
-        src/graphics/Water/Loader.cpp
+        src/graphics/Water/sourcefiles/WaterRenderer.cpp
+        src/graphics/Water/headers/WaterRenderer.h
+        src/graphics/Water/toolbox/RawModel.h
+        src/graphics/Water/sourcefiles/WaterShader.cpp
+        src/graphics/Water/headers/WaterShader.h
+        src/graphics/Water/toolbox/Loader.h
+        src/graphics/Water/toolbox/TextureData.h
+        src/graphics/Water/toolbox/Loader.cpp
+        src/graphics/Water/sourcefiles/WaterFrameBuffers.cpp
+        src/graphics/Water/headers/WaterFrameBuffers.h
+        src/graphics/Water/toolbox/GuiTexture.h
 )
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")

@@ -2,7 +2,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
-#include "../../core/Camera.h"  // Assuming Camera is defined here
+#include "../../../core/Camera.h"
 
 
 class Maths {
@@ -18,7 +18,7 @@ public:
         return matrix;
     }
 
-    static glm::mat4 createViewMatrix(const Camera &camera) {
+    static glm::mat4 createViewMatrix(Camera &camera) {
         glm::mat4 viewMatrix(1.0f);
         viewMatrix = glm::rotate(viewMatrix, glm::radians(camera.getPitch()), glm::vec3(1.0f, 0.0f, 0.0f));
         viewMatrix = glm::rotate(viewMatrix, glm::radians(camera.getYaw()), glm::vec3(0.0f, 1.0f, 0.0f));

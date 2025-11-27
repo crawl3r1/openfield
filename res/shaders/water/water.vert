@@ -12,6 +12,8 @@ uniform mat4 modelMatrix;
 void main(void) {
     vec4 worldPosition = modelMatrix * vec4(position.x, 0.0, position.y, 1.0);
 
+    gl_ClipDistance[0] = 12;
+
     gl_Position = projectionMatrix * viewMatrix * worldPosition;
 
     // Используем мировые X и Z, масштабированные по размеру плитки (60.0).
