@@ -91,8 +91,8 @@ int main() {
     const float WATER_HEIGHT = 10.0f;
 
     Loader loader;
-    WaterShader waterShader;
     WaterFrameBuffers fbos;
+    WaterShader waterShader;
     // Теперь projection доступна
     WaterRenderer waterRenderer(loader, &waterShader, projection, &fbos);
     std::vector<WaterTile> waters;

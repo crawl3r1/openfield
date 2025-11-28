@@ -23,3 +23,8 @@ WaterShader::WaterShader()
     void WaterShader::loadModelMatrix(const glm::mat4& modelMatrix) {
         setMat4("modelMatrix", modelMatrix);
     }
+
+void WaterShader::connectTextureUnits() {
+    setInt("reflectionTexture", 0);
+    setInt("refractionTexture", 1);
+}

@@ -24,6 +24,7 @@ class Camera;
         void loadProjectionMatrix(const glm::mat4& projection);
         void loadViewMatrix(Camera& camera);
         void loadModelMatrix(const glm::mat4& modelMatrix);
+        void connectTextureUnits();
     };
 
 

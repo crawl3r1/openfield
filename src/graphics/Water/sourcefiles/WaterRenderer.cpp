@@ -12,10 +12,9 @@ WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader, const glm::mat
 }
 
 WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader,
-                             const glm::mat4 &projectionMatrix, WaterFrameBuffers *fbos): fbos(fbos) {
-    this->shader = shader;
-
+                             const glm::mat4 &projectionMatrix, WaterFrameBuffers *fbos): fbos(fbos), shader(shader) {
     shader->use(); // В Java было start()
+    shader->connectTextureUnits();
     shader->loadProjectionMatrix(projectionMatrix);
     glUseProgram(0); // В Java было stop()
 
@@ -47,6 +46,10 @@ void WaterRenderer::prepareRender(Camera &camera) {
     shader->loadViewMatrix(camera);
     glBindVertexArray(quad.getVaoID());
     glEnableVertexAttribArray(0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, fbos->getReflectionTexture());
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, fbos->getRefractionTexture());
 }
 
 void WaterRenderer::unbind() {
