@@ -28,6 +28,8 @@ Window::Window(int width, int height, const char* title)
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetScrollCallback(window, scroll_callback);
 
+    lastFrameTime = glfwGetTime();
+
     glfwSetWindowUserPointer(window, this);
 
     glewExperimental = GL_TRUE;
@@ -43,6 +45,24 @@ Window::Window(int width, int height, const char* title)
 Window::~Window() {
     glfwDestroyWindow(window);
     glfwTerminate();
+}
+
+void Window::updateDisplay() {
+    // 1. Обновление (свопинг) буферов
+    glfwSwapBuffers(window);
+
+    // 2. Опрос событий (необходимо для работы GLFW)
+    glfwPollEvents();
+
+    // 3. Расчет дельты времени (самое важное)
+    double currentFrameTime = glfwGetTime();
+    // Разница между текущим и предыдущим временем (уже в секундах)
+    delta = static_cast<float>(currentFrameTime - lastFrameTime);
+    lastFrameTime = currentFrameTime;
+}
+
+float Window::getFrameTimeSeconds() const {
+    return delta;
 }
 
 void Window::framebuffer_size_callback(GLFWwindow* window, int width, int height) {

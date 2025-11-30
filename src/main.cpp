@@ -102,9 +102,11 @@ int main() {
 
     // Главный Цикл Рендеринга
     while (!glfwWindowShouldClose(window.getGLFWwindow())) {
-        float currentFrame = static_cast<float>(glfwGetTime());
-        deltaTime = currentFrame - lastFrame;
-        lastFrame = currentFrame;
+        window.updateDisplay();
+        deltaTime = window.getFrameTimeSeconds();
+        // float currentFrame = static_cast<float>(glfwGetTime());
+        // deltaTime = currentFrame - lastFrame;
+        // lastFrame = currentFrame;
 
         Input::processInput(window.getGLFWwindow(), camera, deltaTime);
 
@@ -173,11 +175,14 @@ int main() {
         // ===============================================
         // 4. РЕНДЕРИНГ ВОДЫ (Water Pass)
         // ===============================================
-        waterRenderer.render(waters, camera);
 
-        // Swap buffers and poll events
-        glfwSwapBuffers(window.getGLFWwindow());
-        glfwPollEvents();
+        waterRenderer.render(waters, camera, deltaTime);
+
+
+
+        // // Swap buffers and poll events
+        // glfwSwapBuffers(window.getGLFWwindow());
+        // glfwPollEvents();
     }
 
     glDisable(GL_CLIP_DISTANCE0);

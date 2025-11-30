@@ -27,4 +27,9 @@ WaterShader::WaterShader()
 void WaterShader::connectTextureUnits() {
     setInt("reflectionTexture", 0);
     setInt("refractionTexture", 1);
+    setInt("dudvMap", 2);
+}
+
+void WaterShader::loadMoveFactor(float factor) {
+    setFloat("moveFactor", factor);
 }

@@ -12,17 +12,23 @@
 #include "../toolbox/RawModel.h"
 #include "../toolbox/Loader.h"
 #include "../../../core/Camera.h"
+#include "../../../core/Window.h"
 
 class WaterRenderer {
 private:
+    const std::string DUDV_MAP = "textures/water/dudv";
+    float WAVE_SPEED = 0.05f;
+
     RawModel quad;
     WaterShader *shader; // Используем указатель, так как объект шейдера живет дольше рендера
     WaterFrameBuffers* fbos;
 
-    void prepareRender(Camera &camera);
+    float moveFactor = 0;
 
+    int dudvTexture;
+
+    void prepareRender(Camera &camera, float deltaTime);
     void unbind();
-
     void setUpVAO(Loader &loader);
 
 public:
@@ -31,7 +37,7 @@ public:
     WaterRenderer(Loader &loader, WaterShader *shader, const glm::mat4 &projectionMatrix, WaterFrameBuffers* fbos);
 
 
-    void render(const std::vector<WaterTile> &water, Camera &camera);
+    void render(const std::vector<WaterTile> &water, Camera &camera, float deltaTime);
 };
 
 #endif // WATER_RENDERER_H

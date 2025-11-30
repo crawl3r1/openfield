@@ -7,6 +7,7 @@
 #include <iostream>
 #include <memory> // Для unique_ptr, который может заменить ByteBuffer
 #include <GL/glew.h>
+#include "stb_image.h"
 
 // Предполагаем, что эти классы определены (RawModel, TextureData)
 #include "RawModel.h"

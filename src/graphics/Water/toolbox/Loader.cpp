@@ -93,26 +93,35 @@ void Loader::cleanUp() {
 // ************************* PRIVATE/HELPER METHODS *************************
 
 TextureData Loader::decodeTextureFile(const std::string& fileName) {
-    // В Java использовалась библиотека de.matthiasmann.twl.utils.PNGDecoder.
-    // В C++ эту функциональность нужно реализовать с помощью:
-    // 1. Сторонней библиотеки (рекомендуется STB_image.h)
-    // 2. Портирования логики PNGDecoder (очень сложно)
+    int width, height, nrChannels;
+    // Загрузка изображения. 4 означает, что мы просим 4 компонента (RGBA)
+    unsigned char* data = stbi_load(fileName.c_str(), &width, &height, &nrChannels, 4);
 
-    std::cerr << "Tried to load texture " << fileName << ", C++ PNG Decoder is required!" << std::endl;
-    // ... Здесь должен быть код, который загружает PNG и возвращает данные ...
+    if (data) {
+        // Успешная загрузка.
+        // 1. Создаем вектор (или используем unique_ptr, как в оригинальном комментарии)
+        // 2. Копируем данные из буфера stbi_load в наш контейнер (std::vector).
 
-    // --- Placeholder Implementation (MUST BE REPLACED) ---
-    // Если используется STB_image:
-    // int width, height, comp;
-    // unsigned char* data = stbi_load(fileName.c_str(), &width, &height, &comp, 4);
-    // auto buffer = std::unique_ptr<char[]>(reinterpret_cast<char*>(data));
-    // return TextureData(std::move(buffer), width, height);
-    // -----------------------------------------------------
+        // Размер буфера: ширина * высота * 4 байта (RGBA)
+        size_t bufferSize = (size_t)width * height * 4;
+        std::vector<unsigned char> buffer(data, data + bufferSize);
 
-    // В случае ошибки, как в Java:
-    exit(-1);
-    // Добавлен фиктивный возврат для компиляции:
-    return TextureData(std::vector<unsigned char>(), 0, 0);
+        // 3. Освобождаем память, выделенную stbi_load
+        stbi_image_free(data);
+
+        // 4. Возвращаем объект TextureData.
+        // ПРИМЕЧАНИЕ: Предполагается, что TextureData имеет конструктор:
+        // TextureData(std::vector<unsigned  char> data, intwidth, int height)
+        return TextureData(std::move(buffer), width, height);
+
+    } else {
+        // Ошибка загрузки
+        std::cerr << "Failed to load texture file: " << fileName << std::endl;
+        std::cerr << "STB Error: " << stbi_failure_reason() << std::endl;
+
+        // В случае ошибки, завершаем программу, как было в оригинале.
+        exit(-1);
+    }
 }
 
 GLuint Loader::createVAO() {

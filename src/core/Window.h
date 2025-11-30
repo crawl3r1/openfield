@@ -10,10 +10,15 @@ public:
 
     GLFWwindow* getGLFWwindow() const { return window; }
     void setCamera(Camera* cam) { camera = cam; }
+    float getFrameTimeSeconds() const;
+    void updateDisplay();
 
 private:
     GLFWwindow* window;
     Camera* camera;
+
+    double lastFrameTime;               // Время последнего кадра
+    float delta;                        // Дельта времени в секундах
 
     static void framebuffer_size_callback(GLFWwindow* window, int width, int height);
     static void mouse_callback(GLFWwindow* window, double xpos, double ypos);

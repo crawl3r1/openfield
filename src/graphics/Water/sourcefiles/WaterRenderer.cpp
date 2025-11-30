@@ -1,18 +1,19 @@
 #include "../headers/WaterRenderer.h"
 #include "../toolbox/Maths.h"
-
-WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader, const glm::mat4 &projectionMatrix) {
-    this->shader = shader;
-
-    shader->use(); // В Java было start()
-    shader->loadProjectionMatrix(projectionMatrix);
-    glUseProgram(0); // В Java было stop()
-
-    setUpVAO(loader);
-}
+//
+// WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader, const glm::mat4 &projectionMatrix) {
+//     this->shader = shader;
+//
+//     shader->use(); // В Java было start()
+//     shader->loadProjectionMatrix(projectionMatrix);
+//     glUseProgram(0); // В Java было stop()
+//
+//     setUpVAO(loader);
+// }
 
 WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader,
                              const glm::mat4 &projectionMatrix, WaterFrameBuffers *fbos): fbos(fbos), shader(shader) {
+    dudvTexture = loader.loadTexture(DUDV_MAP);
     shader->use(); // В Java было start()
     shader->connectTextureUnits();
     shader->loadProjectionMatrix(projectionMatrix);
@@ -22,8 +23,8 @@ WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader,
 }
 
 
-void WaterRenderer::render(const std::vector<WaterTile> &water, Camera &camera) {
-    prepareRender(camera);
+void WaterRenderer::render(const std::vector<WaterTile> &water, Camera &camera, float deltaTime) {
+    prepareRender(camera, deltaTime);
 
     for (const WaterTile &tile: water) {
         // Предполагаем, что в Maths.h есть аналогичный статический метод.
@@ -41,15 +42,20 @@ void WaterRenderer::render(const std::vector<WaterTile> &water, Camera &camera) 
     unbind();
 }
 
-void WaterRenderer::prepareRender(Camera &camera) {
+void WaterRenderer::prepareRender(Camera &camera, float deltaTime) {
     shader->use();
     shader->loadViewMatrix(camera);
+    moveFactor += WAVE_SPEED * deltaTime;
+    moveFactor = std::fmod(moveFactor, 1.0f);
+    shader->loadMoveFactor(moveFactor);
     glBindVertexArray(quad.getVaoID());
     glEnableVertexAttribArray(0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, fbos->getReflectionTexture());
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, fbos->getRefractionTexture());
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, dudvTexture);
 }
 
 void WaterRenderer::unbind() {

@@ -9,7 +9,7 @@ WaterFrameBuffers::WaterFrameBuffers() {
 }
 
 WaterFrameBuffers::~WaterFrameBuffers() {
-    // ❗ Очистка FBO для Отражения
+    // ❗ Очистка FBO для Отражения a
     if (reflectionFrameBuffer) glDeleteFramebuffers(1, &reflectionFrameBuffer);
     if (reflectionTexture) glDeleteTextures(1, &reflectionTexture);
     if (reflectionDepthBuffer) glDeleteRenderbuffers(1, &reflectionDepthBuffer);
@@ -32,6 +32,7 @@ void WaterFrameBuffers::initialiseReflectionFrameBuffer() {
         std::cerr << "Reflection FBO is not complete!" << std::endl;
     }
     // Здесь мы не можем вызвать unbind, так как нам нужно знать размер Display (main.cpp)
+    unbindCurrentFrameBuffer(1920, 1200);
 }
 
 void WaterFrameBuffers::initialiseRefractionFrameBuffer() {
@@ -43,6 +44,7 @@ void WaterFrameBuffers::initialiseRefractionFrameBuffer() {
         std::cerr << "Refraction FBO is not complete!" << std::endl;
     }
     // Здесь мы не можем вызвать unbind, так как нам нужно знать размер Display (main.cpp)
+    unbindCurrentFrameBuffer(1920, 1200);
 }
 
 

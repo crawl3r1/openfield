@@ -17,7 +17,6 @@ class Camera;
         // Пути к шейдерам. Убедитесь, что файлы лежат именно там относительно .exe
         static constexpr const char* VERTEX_FILE = "res/shaders/water/water.vert";
         static constexpr const char* FRAGMENT_FILE = "res/shaders/water/water.frag";
-
     public:
         WaterShader();
 
@@ -25,6 +24,8 @@ class Camera;
         void loadViewMatrix(Camera& camera);
         void loadModelMatrix(const glm::mat4& modelMatrix);
         void connectTextureUnits();
+        void loadMoveFactor(float factor);
+
     };
 
 
