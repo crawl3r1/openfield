@@ -18,7 +18,8 @@ WaterShader::WaterShader()
         // Используем Maths::createViewMatrix (предполагаем, что он статичный, как в Java)
         glm::mat4 viewMatrix = camera.GetViewMatrix();
         setMat4("viewMatrix", viewMatrix);
-    }
+        setVec3("cameraPosition", camera.getPosition());
+}
 
     void WaterShader::loadModelMatrix(const glm::mat4& modelMatrix) {
         setMat4("modelMatrix", modelMatrix);
