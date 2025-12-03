@@ -14,6 +14,7 @@
 WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader,
                              const glm::mat4 &projectionMatrix, WaterFrameBuffers *fbos): fbos(fbos), shader(shader) {
     dudvTexture = loader.loadTexture(DUDV_MAP);
+    normalMap = loader.loadTexture(NORMAL_MAP);
     shader->use(); // В Java было start()
     shader->connectTextureUnits();
     shader->loadProjectionMatrix(projectionMatrix);
@@ -23,8 +24,8 @@ WaterRenderer::WaterRenderer(Loader &loader, WaterShader *shader,
 }
 
 
-void WaterRenderer::render(const std::vector<WaterTile> &water, Camera &camera, float deltaTime) {
-    prepareRender(camera, deltaTime);
+void WaterRenderer::render(const std::vector<WaterTile> &water, Camera &camera, float deltaTime, Light* sun) {
+    prepareRender(camera, deltaTime, sun);
 
     for (const WaterTile &tile: water) {
         // Предполагаем, что в Maths.h есть аналогичный статический метод.
@@ -42,12 +43,13 @@ void WaterRenderer::render(const std::vector<WaterTile> &water, Camera &camera, 
     unbind();
 }
 
-void WaterRenderer::prepareRender(Camera &camera, float deltaTime) {
+void WaterRenderer::prepareRender(Camera &camera, float deltaTime, Light* sun) {
     shader->use();
     shader->loadViewMatrix(camera);
     moveFactor += WAVE_SPEED * deltaTime;
     moveFactor = std::fmod(moveFactor, 1.0f);
     shader->loadMoveFactor(moveFactor);
+    shader->loadLight(sun);
     glBindVertexArray(quad.getVaoID());
     glEnableVertexAttribArray(0);
     glActiveTexture(GL_TEXTURE0);
@@ -56,9 +58,16 @@ void WaterRenderer::prepareRender(Camera &camera, float deltaTime) {
     glBindTexture(GL_TEXTURE_2D, fbos->getRefractionTexture());
     glActiveTexture(GL_TEXTURE2);
     glBindTexture(GL_TEXTURE_2D, dudvTexture);
+    glActiveTexture(GL_TEXTURE3);
+    glBindTexture(GL_TEXTURE_2D, normalMap);
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_2D, fbos->getRefractionDepthTexture());
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
 void WaterRenderer::unbind() {
+    glDisable(GL_BLEND);
     glDisableVertexAttribArray(0);
     glBindVertexArray(0);
     glUseProgram(0); // stop()

@@ -176,7 +176,10 @@ int main() {
         // 4. РЕНДЕРИНГ ВОДЫ (Water Pass)
         // ===============================================
 
-        waterRenderer.render(waters, camera, deltaTime);
+        glm::vec3 sunPos(1000.0f, 1000.0f, -1000.0f);
+        glm::vec3 sunColor(1.3f, 1.3f, 1.3f); // В PBR цвет может быть ярче 1.0
+        Light sun(sunPos, sunColor);
+        waterRenderer.render(waters, camera, deltaTime, &sun);
 
 
 

@@ -5,6 +5,7 @@
 // Подключаем ваш базовый класс.
 // Если Shader.h лежит в корне, путь может быть "../Shader.h" или просто "Shader.h",
 // зависит от настроек include directories в IDE.
+#include "Light.h"
 #include "../../Shader.h"
 #include "glm/glm.hpp"
 
@@ -24,6 +25,7 @@ class Camera;
         void loadViewMatrix(Camera& camera);
         void loadModelMatrix(const glm::mat4& modelMatrix);
         void connectTextureUnits();
+        void loadLight(Light* sun);
         void loadMoveFactor(float factor);
 
     };
