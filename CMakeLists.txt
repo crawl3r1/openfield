@@ -30,27 +30,25 @@ find_package(assimp CONFIG REQUIRED)
 
 # Создай исполняемый файл
 add_executable(openfield src/main.cpp
-        src/graphics/Shader.cpp
-        src/graphics/Shader.h
+        src/graphics/tools/Shader.cpp
+        src/graphics/tools/Shader.h
         src/utils/stbi.cpp
-        src/graphics/Mesh.h
+        src/graphics/Model/Mesh.h
         src/core/Camera.h
-        src/graphics/Model.h
+        src/graphics/Model/Model.h
         src/core/Window.h
         src/core/Window.cpp
         src/core/Input.cpp
         src/core/Input.h
-        src/graphics/Texture.cpp
-        src/graphics/Texture.h
+        src/graphics/tools/Texture.cpp
+        src/graphics/tools/Texture.h
         src/core/Globals.h
         src/core/Globals.cpp
-        src/graphics/CubemapLoader.cpp
-        src/graphics/CubemapLoader.h
-        src/graphics/LightManager.cpp
-        src/graphics/LightManager.h
-        src/graphics/Renderer.h
-        src/graphics/Renderer.cpp
-        src/graphics/Heightmap.h
+        src/graphics/tools/LightManager.cpp
+        src/graphics/tools/LightManager.h
+        src/graphics/Renderer/Renderer.h
+        src/graphics/Renderer/Renderer.cpp
+        src/graphics/Heightmap/Heightmap.h
         src/graphics/PBR/PBRMaterial.cpp
         src/graphics/PBR/PBRMaterial.h
         src/graphics/PBR/IBLPrecompute.cpp

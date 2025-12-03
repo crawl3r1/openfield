@@ -1,6 +1,6 @@
 #pragma once
-#include "../core/Camera.h"
-#include "Shader.h"
+#include "../../core/Camera.h"
+#include "../tools/Shader.h"
 
 #include <vector>
 #include <iostream>

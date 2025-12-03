@@ -10,16 +10,6 @@ Renderer::Renderer(unsigned int width, unsigned int height)
 {
     initSkybox();
 
-    std::vector<std::string> faces{
-        "res/textures/skybox/right.jpg",
-        "res/textures/skybox/left.jpg",
-        "res/textures/skybox/top.jpg",
-        "res/textures/skybox/bottom.jpg",
-        "res/textures/skybox/front.jpg",
-        "res/textures/skybox/back.jpg"
-    };
-    cubemapTexture = CubemapLoader::loadCubemap(faces);
-
     skyboxShader.use();
     skyboxShader.setInt("skybox", 0);
 }

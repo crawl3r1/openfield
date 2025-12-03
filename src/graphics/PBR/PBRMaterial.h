@@ -3,8 +3,8 @@
 #pragma once
 #include <string>
 #include <GL/glew.h>
-#include "../Texture.h"
-#include "../Shader.h"
+#include "../tools/Texture.h"
+#include "../tools/Shader.h"
 
 struct PBRMaterial {
     unsigned int albedo = 0;

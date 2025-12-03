@@ -3,7 +3,7 @@
 #pragma once
 #include "GL/glew.h"
 #include "glm/glm.hpp"
-#include "../Shader.h"
+#include "../tools/Shader.h"
 #include <string>
 
 class IBLPrecompute {

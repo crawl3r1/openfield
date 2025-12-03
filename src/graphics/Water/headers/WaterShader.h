@@ -6,7 +6,7 @@
 // Если Shader.h лежит в корне, путь может быть "../Shader.h" или просто "Shader.h",
 // зависит от настроек include directories в IDE.
 #include "Light.h"
-#include "../../Shader.h"
+#include "../../tools/Shader.h"
 #include "glm/glm.hpp"
 
 // Forward declaration, чтобы не тянуть лишние хедеры сюда.

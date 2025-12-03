@@ -1,16 +1,15 @@
 #pragma once
 #include <memory>
 
-#include "Shader.h"
-#include "Model.h"
-#include "LightManager.h"
-#include "../core/Camera.h"
-#include "../graphics/CubemapLoader.h"
+#include "../tools/Shader.h"
+#include "../Model/Model.h"
+#include "../tools/LightManager.h"
+#include "../../core/Camera.h"
 #include <vector>
-#include "PBR/IBLPrecompute.h"
+#include "../PBR/IBLPrecompute.h"
 
-#include "Heightmap.h"
-#include "PBR/PBRMaterial.h"
+#include "../Heightmap/Heightmap.h"
+#include "../PBR/PBRMaterial.h"
 
 struct RenderObject{
     Model* model;

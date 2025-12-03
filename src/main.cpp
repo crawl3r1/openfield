@@ -1,14 +1,14 @@
 #include "core/Window.h"
 #include "core/Input.h"
 #include "core/Camera.h"
-#include "graphics/Model.h"
-#include "graphics/Renderer.h"
+#include "graphics/Model/Model.h"
+#include "graphics/Renderer/Renderer.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <iostream>
 
-#include "graphics/Heightmap.h"
+#include "graphics/Heightmap/Heightmap.h"
 #include "graphics/Water/headers/WaterFrameBuffers.h"
 #include "graphics/Water/headers/WaterRenderer.h"
 #include "graphics/Water/headers/WaterShader.h"
