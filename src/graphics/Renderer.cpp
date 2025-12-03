@@ -5,8 +5,8 @@
 Renderer::Renderer(unsigned int width, unsigned int height)
     : SCR_WIDTH(width), SCR_HEIGHT(height),
       pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag"),
-      skyboxShader("res/shaders/skybox.vert", "res/shaders/skybox.frag"),
-      heightMapShader("res/shaders/heightmap.vert", "res/shaders/heightmap.frag")
+      skyboxShader("res/shaders/skybox/skybox.vert", "res/shaders/skybox/skybox.frag"),
+      heightMapShader("res/shaders/heightmap/heightmap.vert", "res/shaders/heightmap/heightmap.frag")
 {
     initSkybox();
 

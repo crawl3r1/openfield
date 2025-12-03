@@ -51,16 +51,10 @@ add_executable(openfield src/main.cpp
         src/graphics/Renderer.h
         src/graphics/Renderer.cpp
         src/graphics/Heightmap.h
-        src/graphics/PbrTexture.cpp
-        src/graphics/PbrTexture.h
-        src/graphics/PbrEnvironment.cpp
-        src/graphics/PbrEnvironment.h
         src/graphics/PBR/PBRMaterial.cpp
         src/graphics/PBR/PBRMaterial.h
         src/graphics/PBR/IBLPrecompute.cpp
         src/graphics/PBR/IBLPrecompute.h
-        src/graphics/Water.cpp
-        src/graphics/Water.h
         src/graphics/Water/sourcefiles/WaterRenderer.cpp
         src/graphics/Water/headers/WaterRenderer.h
         src/graphics/Water/toolbox/RawModel.h

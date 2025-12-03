@@ -9,7 +9,6 @@
 #include <iostream>
 
 #include "graphics/Heightmap.h"
-#include "graphics/Water.h"
 #include "graphics/Water/headers/WaterFrameBuffers.h"
 #include "graphics/Water/headers/WaterRenderer.h"
 #include "graphics/Water/headers/WaterShader.h"
@@ -58,7 +57,6 @@ int main() {
 
     // Шейдеры
     Shader pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag", ShaderType::PBR);
-
     renderer.initIBL("res/textures/HDR/hillside.hdr");
 
     // Карта Высот (Террейн)
