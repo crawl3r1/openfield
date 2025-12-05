@@ -12,11 +12,16 @@ Renderer::Renderer(unsigned int width, unsigned int height)
 
     skyboxShader.use();
     skyboxShader.setInt("skybox", 0);
+
+    waterRenderer = nullptr;
 }
 
 Renderer::~Renderer() {
     glDeleteVertexArrays(1, &skyboxVAO);
     glDeleteBuffers(1, &skyboxVBO);
+    if (waterRenderer != nullptr) {
+        delete waterRenderer;
+    }
 }
 
 void Renderer::initIBL(const std::string &hdrPath) {
@@ -183,4 +188,53 @@ void Renderer::renderTerrain(HeightMap& terrain, Camera &camera, Shader& shader)
 
     // ВЫЗЫВАЕМ НОВЫЙ render, чтобы HeightMap сам поставил свои униформы
     terrain.render(camera, projection, view);
+}
+
+void Renderer::initWater(float fov, float nearPlane, float farPlane) {
+    glm::mat4 projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, nearPlane, farPlane);
+    waterRenderer = new WaterRenderer(waterLoader, &waterShader, projection, &waterFbos);
+    waterTiles.emplace_back(75.0f, 75.0f, WATER_HEIGHT);
+    glEnable(GL_CLIP_DISTANCE0);
+}
+
+void Renderer::renderWaterEffects(Camera &camera, HeightMap &terrain) {
+    if (waterRenderer == nullptr) return;
+    glm::vec4 reflectionClipPlane(0.0f, 1.0f, 0.0f, -WATER_HEIGHT + 0.5f);
+    glm::vec4 refractionClipPlane(0.0f, -1.0f, 0.0f, WATER_HEIGHT + 0.5f);
+    waterFbos.bindReflectionFrameBuffer();
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    float distance = 2.0f * (camera.getPosition().y - WATER_HEIGHT);
+    camera.getPosition().y -= distance;
+    camera.invertPitch();
+    heightMapShader.use();
+    heightMapShader.setVec4("plane", reflectionClipPlane);
+    renderTerrain(terrain, camera, heightMapShader);
+    renderSkybox(camera);
+    camera.getPosition().y += distance;
+    camera.invertPitch();
+    waterFbos.unbindCurrentFrameBuffer(SCR_WIDTH, SCR_HEIGHT);
+    waterFbos.bindRefractionFrameBuffer();
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    heightMapShader.use();
+    heightMapShader.setVec4("plane", refractionClipPlane);
+    renderTerrain(terrain, camera, heightMapShader);
+    waterFbos.unbindCurrentFrameBuffer(SCR_WIDTH, SCR_HEIGHT);
+}
+
+void Renderer::resetClipPlane() const {
+    glm::vec4 neutralClipPlane(0.0f, 0.0f, 0.0f, 10000.0f);
+    heightMapShader.use();
+    heightMapShader.setVec4("plane", neutralClipPlane);
+}
+
+void Renderer::renderWaterSurface(Camera &camera, float deltaTime) const {
+    if (waterRenderer == nullptr) return;
+    glDisable(GL_CULL_FACE);
+
+    glm::vec3 sunPos(1000.0f, 1000.0f, -1000.0f);
+    glm::vec3 sunColor(1.3f, 1.3f, 1.3f);
+    Light sun(sunPos, sunColor);
+
+    waterRenderer->render(waterTiles, camera, deltaTime, &sun);
+    glEnable(GL_CULL_FACE);
 }

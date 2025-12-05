@@ -65,6 +65,9 @@ add_executable(openfield src/main.cpp
         src/graphics/Water/headers/WaterFrameBuffers.h
         src/graphics/Water/toolbox/GuiTexture.h
         src/graphics/Water/headers/Light.h
+        src/graphics/grass/GrassRenderer.cpp
+        src/graphics/grass/GrassRenderer.h
+        src/graphics/Heightmap/Heightmap.cpp
 )
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")

@@ -10,6 +10,11 @@
 
 #include "../Heightmap/Heightmap.h"
 #include "../PBR/PBRMaterial.h"
+#include "../Water/headers/WaterFrameBuffers.h"
+#include "../Water/headers/WaterRenderer.h"
+#include "../Water/headers/WaterShader.h"
+#include "../Water/headers/WaterTile.h"
+#include "../Water/toolbox/Loader.h"
 
 struct RenderObject{
     Model* model;
@@ -49,6 +54,17 @@ public:
     void renderSkybox(Camera& camera) const;
     void renderTerrain(HeightMap& terrain, Camera& camera, Shader& shader) const;
 
+    void initWater(float fov, float nearPlane, float farPlane);
+    void renderWaterEffects(Camera& camera, HeightMap& terrain);
+    void renderWaterSurface(Camera& camera, float deltaTime) const;
+    void resetClipPlane() const;
 private:
     void initSkybox();
+
+    Loader waterLoader;
+    WaterFrameBuffers waterFbos;
+    WaterShader waterShader;
+    WaterRenderer* waterRenderer;
+    std::vector<WaterTile> waterTiles;
+    const float WATER_HEIGHT = 10.0f;
 };
