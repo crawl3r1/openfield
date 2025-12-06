@@ -19,20 +19,33 @@ struct TerrainChunk {
     int numTrisPerStrip = 0;
 };
 
+// Структура для хранения PBR текстур материала
+struct TerrainMaterial {
+    unsigned int albedoTex = 0;
+    unsigned int normalTex = 0;
+
+    // ARM комбинированная текстура (если есть)
+    unsigned int armTex = 0;
+
+    // Раздельные текстуры (если ARM нет)
+    unsigned int aoTex = 0;
+    unsigned int roughnessTex = 0;
+    unsigned int metallicTex = 0;
+
+    // Флаг: true = используем ARM, false = используем раздельные
+    bool useARM = true;
+};
+
 class HeightMap {
 public:
-    // Объявление конструктора
     HeightMap(const std::string &path, Shader &shader,
               const std::string &dirGrass,
               const std::string &dirRock);
 
-    // Объявление метода рендера
     void render(const Camera &camera, const glm::mat4 &projection, const glm::mat4 &view) const;
 
-    // Объявление деструктора
     ~HeightMap();
 
-    // Геттеры
     unsigned int getHeightmapTexID() const;
     glm::vec2 getTerrainScale() const;
 
@@ -42,15 +55,21 @@ private:
     std::vector<TerrainChunk> chunks;
     std::vector<float> heights;
 
-    // Приватные члены для двух материалов
-    unsigned int albedoTex = 0, normalTex = 0, armTex = 0;
-    unsigned int albedoTexRock = 0, normalTexRock = 0, armTexRock = 0;
+    // Два материала
+    TerrainMaterial grassMaterial;
+    TerrainMaterial rockMaterial;
 
     unsigned int heightmapTexID = 0;
 
-    // Объявление вспомогательных методов
+    // Вспомогательные методы
     glm::vec3 calcNormal(int x, int y) const;
     float getHeight(int x, int y) const;
     std::string getTexturePath(const std::string &dir, const std::string &name) const;
-    unsigned int loadTexture(const std::string &path) const;
+    unsigned int loadTexture(const std::string &path, bool required = true) const;
+
+    // Загрузка материала с автоопределением формата
+    TerrainMaterial loadMaterial(const std::string &dir) const;
+
+    // Привязка текстур материала
+    void bindMaterial(const TerrainMaterial &mat, int startSlot, const std::string &prefix) const;
 };

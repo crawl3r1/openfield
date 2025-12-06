@@ -28,16 +28,15 @@ int main() {
 
     // Шейдеры
     Shader pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag", ShaderType::PBR);
-    renderer.initIBL("res/textures/HDR/hillside.hdr");
+    renderer.initIBL("res/textures/HDR/puresky.hdr");
 
     // Карта Высот (Террейн)
     HeightMap terrain(
         "res/textures/terrain/iceland_heightmap.png",
         renderer.heightMapShader,
         "res/textures/PBR/aerial_grass",
-        "res/textures/PBR/aerial_grass"
+        "res/textures/PBR/rocks"
     );
-
 
     // Начальная Позиция Камеры
     camera.Position = glm::vec3(0.0f, 25.0f, 3.0f);
@@ -46,7 +45,6 @@ int main() {
     float lastFrame = 0.0f;
 
     std::cout << "GPU: " << glGetString(GL_RENDERER) << std::endl;
-
 
     renderer.initWater(camera.Zoom, 0.1f, 1000.0f);
 
@@ -57,15 +55,15 @@ int main() {
 
         Input::processInput(window.getGLFWwindow(), camera, deltaTime);
 
+        // --- ПЛОСКОСТИ ОТСЕЧЕНИЯ ---
+        renderer.resetClipPlane();
+
         // refraction and reflection render
         renderer.renderWaterEffects(camera, terrain);
 
         // cleanup and reset
         glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // --- ПЛОСКОСТИ ОТСЕЧЕНИЯ ---
-        renderer.resetClipPlane();
 
         // Рендеринг всей сцены
         renderer.renderTerrain(terrain, camera, renderer.heightMapShader);

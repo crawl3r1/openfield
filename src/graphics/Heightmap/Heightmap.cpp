@@ -1,9 +1,9 @@
 #include "HeightMap.h"
-// Добавляем GL/glew.h или ваш аналог, так как он используется в реализации
 #include <GL/glew.h>
+#include <filesystem>
 
 // =========================================================================
-// 1. Реализация Геттеров
+// Геттеры
 // =========================================================================
 
 unsigned int HeightMap::getHeightmapTexID() const {
@@ -15,18 +15,26 @@ glm::vec2 HeightMap::getTerrainScale() const {
 }
 
 // =========================================================================
-// 2. Реализация Вспомогательных Методов (Private)
+// Вспомогательные методы
 // =========================================================================
 
 std::string HeightMap::getTexturePath(const std::string &dir, const std::string &name) const {
     std::string path = dir;
-    if (path.back() != '/' && path.back() != '\\') {
+    if (!path.empty() && path.back() != '/' && path.back() != '\\') {
         path += "/";
     }
     return path + name;
 }
 
-unsigned int HeightMap::loadTexture(const std::string &path) const {
+unsigned int HeightMap::loadTexture(const std::string &path, bool required) const {
+    // Проверяем существование файла
+    if (!std::filesystem::exists(path)) {
+        if (required) {
+            std::cerr << "ERROR::HEIGHTMAP::TEXTURE_NOT_FOUND: " << path << std::endl;
+        }
+        return 0;
+    }
+
     unsigned int tex;
     glGenTextures(1, &tex);
     glBindTexture(GL_TEXTURE_2D, tex);
@@ -40,20 +48,114 @@ unsigned int HeightMap::loadTexture(const std::string &path) const {
     int w, h, c;
     unsigned char *data = stbi_load(path.c_str(), &w, &h, &c, 0);
     if (data) {
-        GLenum format = (c == 4) ? GL_RGBA : GL_RGB;
-        glTexImage2D(GL_TEXTURE_2D, 0, format, w, h, 0, format, GL_UNSIGNED_BYTE, data);
+        GLenum format = (c == 4) ? GL_RGBA : (c == 3) ? GL_RGB : (c == 1) ? GL_RED : GL_RGB;
+        GLenum internalFormat = (c == 4) ? GL_RGBA : (c == 3) ? GL_RGB : (c == 1) ? GL_R8 : GL_RGB;
+
+        glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, w, h, 0, format, GL_UNSIGNED_BYTE, data);
         glGenerateMipmap(GL_TEXTURE_2D);
+
         GLfloat maxAniso = 0.0f;
         glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAniso);
-        if (maxAniso > 0.0f) glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+        if (maxAniso > 0.0f) {
+            glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+        }
+
+        std::cout << "Loaded texture: " << path << " (" << w << "x" << h << ", " << c << " channels)" << std::endl;
     } else {
-        // Исходное сообщение об ошибке было изменено на std::cerr для соответствия лучшим практикам
         std::cerr << "ERROR::HEIGHTMAP::TEXTURE_LOADING_FAILED: " << path << std::endl;
+        glDeleteTextures(1, &tex);
+        tex = 0;
     }
     stbi_image_free(data);
 
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     return tex;
+}
+
+TerrainMaterial HeightMap::loadMaterial(const std::string &dir) const {
+    TerrainMaterial mat;
+
+    // Загружаем обязательные текстуры
+    mat.albedoTex = loadTexture(getTexturePath(dir, "albedo.png"), true);
+    mat.normalTex = loadTexture(getTexturePath(dir, "normal.png"), true);
+
+    // Пробуем загрузить ARM (комбинированную)
+    mat.armTex = loadTexture(getTexturePath(dir, "arm.png"), false);
+
+    if (mat.armTex != 0) {
+        // ARM найден - используем его
+        mat.useARM = true;
+        std::cout << "Material " << dir << ": using ARM texture" << std::endl;
+    } else {
+        // ARM не найден - пробуем загрузить раздельные
+        mat.useARM = false;
+
+        // Пробуем разные названия для AO
+        mat.aoTex = loadTexture(getTexturePath(dir, "ao.png"), false);
+        if (mat.aoTex == 0) {
+            mat.aoTex = loadTexture(getTexturePath(dir, "ambient_occlusion.png"), false);
+        }
+        if (mat.aoTex == 0) {
+            mat.aoTex = loadTexture(getTexturePath(dir, "occlusion.png"), false);
+        }
+
+        // Roughness
+        mat.roughnessTex = loadTexture(getTexturePath(dir, "roughness.png"), false);
+        if (mat.roughnessTex == 0) {
+            mat.roughnessTex = loadTexture(getTexturePath(dir, "rough.png"), false);
+        }
+
+        // Metallic
+        mat.metallicTex = loadTexture(getTexturePath(dir, "metallic.png"), false);
+        if (mat.metallicTex == 0) {
+            mat.metallicTex = loadTexture(getTexturePath(dir, "metal.png"), false);
+        }
+        if (mat.metallicTex == 0) {
+            mat.metallicTex = loadTexture(getTexturePath(dir, "metalness.png"), false);
+        }
+
+        std::cout << "Material " << dir << ": using separate textures"
+                  << " (AO:" << (mat.aoTex ? "yes" : "no")
+                  << ", Rough:" << (mat.roughnessTex ? "yes" : "no")
+                  << ", Metal:" << (mat.metallicTex ? "yes" : "no") << ")" << std::endl;
+    }
+
+    return mat;
+}
+
+void HeightMap::bindMaterial(const TerrainMaterial &mat, int startSlot, const std::string &prefix) const {
+    // Albedo
+    shader.setInt(prefix + "albedoMap", startSlot);
+    glActiveTexture(GL_TEXTURE0 + startSlot);
+    glBindTexture(GL_TEXTURE_2D, mat.albedoTex);
+
+    // Normal
+    shader.setInt(prefix + "normalMap", startSlot + 1);
+    glActiveTexture(GL_TEXTURE0 + startSlot + 1);
+    glBindTexture(GL_TEXTURE_2D, mat.normalTex);
+
+    // Флаг типа материала
+    shader.setBool(prefix + "useARM", mat.useARM);
+
+    if (mat.useARM) {
+        // ARM комбинированная
+        shader.setInt(prefix + "armMap", startSlot + 2);
+        glActiveTexture(GL_TEXTURE0 + startSlot + 2);
+        glBindTexture(GL_TEXTURE_2D, mat.armTex);
+    } else {
+        // Раздельные текстуры
+        shader.setInt(prefix + "aoMap", startSlot + 2);
+        glActiveTexture(GL_TEXTURE0 + startSlot + 2);
+        glBindTexture(GL_TEXTURE_2D, mat.aoTex);
+
+        shader.setInt(prefix + "roughnessMap", startSlot + 3);
+        glActiveTexture(GL_TEXTURE0 + startSlot + 3);
+        glBindTexture(GL_TEXTURE_2D, mat.roughnessTex);
+
+        shader.setInt(prefix + "metallicMap", startSlot + 4);
+        glActiveTexture(GL_TEXTURE0 + startSlot + 4);
+        glBindTexture(GL_TEXTURE_2D, mat.metallicTex);
+    }
 }
 
 float HeightMap::getHeight(int x, int y) const {
@@ -71,7 +173,7 @@ glm::vec3 HeightMap::calcNormal(int x, int y) const {
 }
 
 // =========================================================================
-// 3. Реализация Конструктора
+// Конструктор
 // =========================================================================
 
 HeightMap::HeightMap(const std::string &path, Shader &shader,
@@ -99,7 +201,7 @@ HeightMap::HeightMap(const std::string &path, Shader &shader,
 
     std::cout << "Loaded heightmap of size " << width << "x" << height << std::endl;
 
-    float yScale = 64.0f / 256.0f;
+    float yScale = 128.0f / 256.0f;
     float yShift = 16.0f;
     unsigned bytePerPixel = nrChannels;
 
@@ -128,19 +230,17 @@ HeightMap::HeightMap(const std::string &path, Shader &shader,
             int endX = std::min(startX + CHUNK_SIZE + 1, width);
             int endY = std::min(startY + CHUNK_SIZE + 1, height);
 
-            // собираем вершины чанка
             for (int i = startY; i < endY; i++) {
                 for (int j = startX; j < endX; j++) {
                     float y = heights[j + width * i];
                     glm::vec3 pos = glm::vec3(j - width / 2.0f, y, i - height / 2.0f);
                     glm::vec3 n = calcNormal(j, i);
 
-                    // !!! ВАШ ИСХОДНЫЙ КОД UV БЕЗ TILE_FACTOR !!!
                     float u = (float)j / (float)width;
                     float v = (float)i / (float)height;
 
-                    // вычисляем направляющие для TBN
                     glm::vec3 rightPos = glm::vec3(
+
                         j + 1 < endX ? (j + 1 - width / 2.0f) : pos.x,
                         j + 1 < endX ? getHeight(j + 1, i) : y,
                         pos.z
@@ -160,7 +260,6 @@ HeightMap::HeightMap(const std::string &path, Shader &shader,
                     glm::vec3 T = glm::normalize(right * uvUp.y - up * uvRight.x);
                     glm::vec3 B = glm::normalize(glm::cross(n, T));
 
-                    // ---- vertex layout (14 floats) ----
                     chunk.vertices.push_back(pos.x); chunk.vertices.push_back(pos.y); chunk.vertices.push_back(pos.z);
                     chunk.vertices.push_back(n.x);   chunk.vertices.push_back(n.y);   chunk.vertices.push_back(n.z);
                     chunk.vertices.push_back(u);     chunk.vertices.push_back(v);
@@ -168,8 +267,6 @@ HeightMap::HeightMap(const std::string &path, Shader &shader,
                     chunk.vertices.push_back(B.x);   chunk.vertices.push_back(B.y);   chunk.vertices.push_back(B.z);
                 }
             }
-
-            // ... (код генерации индексов и загрузки в GPU) ...
 
             unsigned widthChunk = (unsigned)(endX - startX);
             unsigned heightChunk = (unsigned)(endY - startY);
@@ -192,11 +289,16 @@ HeightMap::HeightMap(const std::string &path, Shader &shader,
             glBufferData(GL_ARRAY_BUFFER, chunk.vertices.size() * sizeof(float),
                          chunk.vertices.data(), GL_STATIC_DRAW);
 
-            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)0); glEnableVertexAttribArray(0);
-            glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(3 * sizeof(float))); glEnableVertexAttribArray(1);
-            glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(6 * sizeof(float))); glEnableVertexAttribArray(2);
-            glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(8 * sizeof(float))); glEnableVertexAttribArray(3);
-            glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(11 * sizeof(float))); glEnableVertexAttribArray(4);
+            glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)0);
+            glEnableVertexAttribArray(0);
+            glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(3 * sizeof(float)));
+            glEnableVertexAttribArray(1);
+            glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(6 * sizeof(float)));
+            glEnableVertexAttribArray(2);
+            glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(8 * sizeof(float)));
+            glEnableVertexAttribArray(3);
+            glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, 14 * sizeof(float), (void*)(11 * sizeof(float)));
+            glEnableVertexAttribArray(4);
 
             glGenBuffers(1, &chunk.IBO);
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, chunk.IBO);
@@ -212,18 +314,13 @@ HeightMap::HeightMap(const std::string &path, Shader &shader,
     stbi_image_free(data);
     std::cout << "Created " << chunks.size() << " chunks" << std::endl;
 
-    // ЗАГРУЗКА ДВУХ МАТЕРИАЛОВ ИЗ ДИРЕКТОРИЙ
-    albedoTex = loadTexture(getTexturePath(dirGrass, "albedo.png"));
-    normalTex = loadTexture(getTexturePath(dirGrass, "normal.png"));
-    armTex    = loadTexture(getTexturePath(dirGrass, "arm.png"));
-
-    albedoTexRock = loadTexture(getTexturePath(dirRock, "albedo.png"));
-    normalTexRock = loadTexture(getTexturePath(dirRock, "normal.png"));
-    armTexRock    = loadTexture(getTexturePath(dirRock, "arm.png"));
+    // Загрузка материалов с автоопределением формата
+    grassMaterial = loadMaterial(dirGrass);
+    rockMaterial = loadMaterial(dirRock);
 }
 
 // =========================================================================
-// 4. Реализация Метода Render
+// Render
 // =========================================================================
 
 void HeightMap::render(const Camera &camera, const glm::mat4 &projection, const glm::mat4 &view) const {
@@ -236,27 +333,16 @@ void HeightMap::render(const Camera &camera, const glm::mat4 &projection, const 
     shader.setMat4("view", view);
     shader.setVec3("ViewPos", camera.Position);
 
-    // УСТАНОВКА UNIFORMS И ПРИВЯЗКА ТЕКСТУР
-    // Layer 1 (Grass)
-    shader.setInt("albedoMap", 0);
-    shader.setInt("normalMap", 1);
-    shader.setInt("armMap", 2);
+    // Привязка материалов
+    // Grass: слоты 0-4 (albedo, normal, arm/ao, roughness, metallic)
+    bindMaterial(grassMaterial, 0, "grass_");
 
-    glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, albedoTex);
-    glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, normalTex);
-    glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, armTex);
+    // Rock: слоты 5-9
+    bindMaterial(rockMaterial, 5, "rock_");
 
-    // Layer 2 (Rock)
-    shader.setInt("albedoMapRock", 3);
-    shader.setInt("normalMapRock", 4);
-    shader.setInt("armMapRock", 5);
-
-    glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, albedoTexRock);
-    glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_2D, normalTexRock);
-    glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, armTexRock);
-
-    const float renderDistance = 800.0f;
+    const float renderDistance = 600.0f;
     const int CHUNK_SIZE = 128;
+
     for (const auto &chunk: chunks) {
         glm::vec3 chunkCenter = glm::vec3(
             chunk.chunkPos.x * CHUNK_SIZE - width / 2.0f + CHUNK_SIZE / 2.0f,
@@ -281,7 +367,7 @@ void HeightMap::render(const Camera &camera, const glm::mat4 &projection, const 
 }
 
 // =========================================================================
-// 5. Реализация Деструктора
+// Деструктор
 // =========================================================================
 
 HeightMap::~HeightMap() {
@@ -291,15 +377,21 @@ HeightMap::~HeightMap() {
         if (chunk.IBO) glDeleteBuffers(1, &chunk.IBO);
     }
 
-    // Layer 1 (Grass)
-    if (albedoTex) glDeleteTextures(1, &albedoTex);
-    if (normalTex) glDeleteTextures(1, &normalTex);
-    if (armTex) glDeleteTextures(1, &armTex);
+    // Удаление текстур материала травы
+    if (grassMaterial.albedoTex) glDeleteTextures(1, &grassMaterial.albedoTex);
+    if (grassMaterial.normalTex) glDeleteTextures(1, &grassMaterial.normalTex);
+    if (grassMaterial.armTex) glDeleteTextures(1, &grassMaterial.armTex);
+    if (grassMaterial.aoTex) glDeleteTextures(1, &grassMaterial.aoTex);
+    if (grassMaterial.roughnessTex) glDeleteTextures(1, &grassMaterial.roughnessTex);
+    if (grassMaterial.metallicTex) glDeleteTextures(1, &grassMaterial.metallicTex);
 
-    // Layer 2 (Rock)
-    if (albedoTexRock) glDeleteTextures(1, &albedoTexRock);
-    if (normalTexRock) glDeleteTextures(1, &normalTexRock);
-    if (armTexRock) glDeleteTextures(1, &armTexRock);
+    // Удаление текстур материала камня
+    if (rockMaterial.albedoTex) glDeleteTextures(1, &rockMaterial.albedoTex);
+    if (rockMaterial.normalTex) glDeleteTextures(1, &rockMaterial.normalTex);
+    if (rockMaterial.armTex) glDeleteTextures(1, &rockMaterial.armTex);
+    if (rockMaterial.aoTex) glDeleteTextures(1, &rockMaterial.aoTex);
+    if (rockMaterial.roughnessTex) glDeleteTextures(1, &rockMaterial.roughnessTex);
+    if (rockMaterial.metallicTex) glDeleteTextures(1, &rockMaterial.metallicTex);
 
     if (heightmapTexID) glDeleteTextures(1, &heightmapTexID);
 }

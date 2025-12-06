@@ -201,23 +201,31 @@ void Renderer::renderWaterEffects(Camera &camera, HeightMap &terrain) {
     if (waterRenderer == nullptr) return;
     glm::vec4 reflectionClipPlane(0.0f, 1.0f, 0.0f, -WATER_HEIGHT + 0.5f);
     glm::vec4 refractionClipPlane(0.0f, -1.0f, 0.0f, WATER_HEIGHT + 0.5f);
+
     waterFbos.bindReflectionFrameBuffer();
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
     float distance = 2.0f * (camera.getPosition().y - WATER_HEIGHT);
     camera.getPosition().y -= distance;
     camera.invertPitch();
+
     heightMapShader.use();
     heightMapShader.setVec4("plane", reflectionClipPlane);
-    renderTerrain(terrain, camera, heightMapShader);
+
     renderSkybox(camera);
+
     camera.getPosition().y += distance;
     camera.invertPitch();
     waterFbos.unbindCurrentFrameBuffer(SCR_WIDTH, SCR_HEIGHT);
+
     waterFbos.bindRefractionFrameBuffer();
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
     heightMapShader.use();
     heightMapShader.setVec4("plane", refractionClipPlane);
+
     renderTerrain(terrain, camera, heightMapShader);
+
     waterFbos.unbindCurrentFrameBuffer(SCR_WIDTH, SCR_HEIGHT);
 }
 
@@ -234,7 +242,7 @@ void Renderer::renderWaterSurface(Camera &camera, float deltaTime) const {
     glm::vec3 sunPos(1000.0f, 1000.0f, -1000.0f);
     glm::vec3 sunColor(1.3f, 1.3f, 1.3f);
     Light sun(sunPos, sunColor);
-
     waterRenderer->render(waterTiles, camera, deltaTime, &sun);
+
     glEnable(GL_CULL_FACE);
 }

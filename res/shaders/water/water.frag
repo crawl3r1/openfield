@@ -35,9 +35,9 @@ void main(void) {
     float waterDistance = 2.0 * near * far / (far + near - (2.0 * depth - 1.0) * (far - near));
     float waterDepth = floorDistance - waterDistance;
 
-//    vec2 distortion1 = (texture(dudvMap, vec2(textureCoords.x + moveFactor, textureCoords.y)).rg * 2.0 - 1.0) * waveStrength;
-//    vec2 distortion2 = (texture(dudvMap, vec2(-textureCoords.x + moveFactor, textureCoords.y + moveFactor)).rg * 2.0 - 1.0) * waveStrength;
-//    vec2 totalDistortion = distortion1 + distortion2;
+//        vec2 distortion1 = (texture(dudvMap, vec2(textureCoords.x + moveFactor, textureCoords.y)).rg * 2.0 - 1.0) * waveStrength;
+//        vec2 distortion2 = (texture(dudvMap, vec2(-textureCoords.x + moveFactor, textureCoords.y + moveFactor)).rg * 2.0 - 1.0) * waveStrength;
+//        vec2 totalDistortion = distortion1 + distortion2;
 
     vec2 distortedTexCoords = texture(dudvMap, vec2(textureCoords.x + moveFactor, textureCoords.y)).rg*0.1;
     distortedTexCoords = textureCoords + vec2(distortedTexCoords.x, distortedTexCoords.y+moveFactor);
@@ -57,30 +57,15 @@ void main(void) {
     normal = normalize(normal);
 
     vec3 viewVector = normalize(toCameraVector);
-    float refractiveFactor = abs(dot(viewVector, vec3(0.0, 1.0, 0.0)));
+    float refractiveFactor = dot(viewVector, vec3(0.0, 1.0, 0.0));
     refractiveFactor = pow(refractiveFactor, 0.5);
-
 
     vec3 reflectedLight = reflect(normalize(fromLightVector), normal);
     float specular = max(dot(reflectedLight, viewVector), 0.0);
     specular = pow(specular, shineDamper);
     vec3 specularHighlights = lightColour * specular * reflectivity * clamp(waterDepth/5.0, 0.0, 1.0);
 
-//    out_Color = mix(reflectColour, refractColour, refractiveFactor);
-//    out_Color = mix(out_Color, vec4(0.0, 0.3, 0.5, 1.0), 0.2) + vec4(specularHighlights, 0.0);
-//    out_Color.a = clamp(waterDepth/5.0, 0.0, 1.0);
-    vec4 baseColour;
-    vec4 finalColor;
-
-    if (dot(viewVector, vec3(0.0, 1.0, 0.0)) > 0.0) {
-        baseColour = mix(reflectColour, refractColour, refractiveFactor);
-        finalColor = mix(baseColour, vec4(0.0, 0.3, 0.5, 1.0), 0.2) + vec4(specularHighlights, 0.0);
-        finalColor.a = clamp(waterDepth/5.0, 0.0, 1.0);
-    } else {
-        finalColor = texture(refractionTexture, refractTexCoords.xy);
-        finalColor = mix(finalColor, vec4(0.0, 0.3, 0.5, 1.0), 0.2);
-        finalColor.a = 0.9;
-    }
-
-    out_Color = finalColor;
+    out_Color = mix(reflectColour, refractColour, refractiveFactor);
+    out_Color = mix(out_Color, vec4(0.0, 0.3, 0.5, 1.0), 0.2) + vec4(specularHighlights, 0.0);
+    out_Color.a = clamp(waterDepth/5.0, 0.0, 1.0);
 }

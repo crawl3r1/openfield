@@ -5,7 +5,7 @@
     public:
         // public static final -> static constexpr
         // Используем constexpr для констант времени компиляции
-        static constexpr float TILE_SIZE = 60.0f;
+        static constexpr float TILE_SIZE = 1024.0f;
 
     private:
         float height;
