@@ -3,9 +3,9 @@
 LightManager::LightManager() {
     // dirLight
     dirLight.direction = glm::vec3(-0.2f, 1.0f, -0.3f);
-    dirLight.ambient = glm::vec3(0.05f);
-    dirLight.diffuse = glm::vec3(0.4f);
-    dirLight.specular = glm::vec3(0.5f);
+    dirLight.ambient = glm::vec3(1.55f);
+    dirLight.diffuse = glm::vec3(0.8f);
+    dirLight.specular = glm::vec3(0.8f);
 
     // pointPositions
     glm::vec3 pointPositions[] = {

@@ -10,6 +10,7 @@
 #include <iostream>
 #include <vector>
 
+#include "entities/Player.h"
 #include "graphics/grass/GrassRenderer.h"
 
 int main() {
@@ -20,6 +21,7 @@ int main() {
     Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
     Window window(SCR_WIDTH, SCR_HEIGHT, "openfield");
     window.setCamera(&camera);
+    Input inputHandler;
 
     // Renderer
     Renderer renderer(SCR_WIDTH, SCR_HEIGHT);
@@ -38,8 +40,14 @@ int main() {
         "res/textures/PBR/rocks"
     );
 
+    glm::vec3 initialPos = glm::vec3(0.0f, 0.0f, 3.0f);
+    Player player(initialPos, camera); // Передаем ссылку на камеру
+    float startY = terrain.getHeightWorld(initialPos.x, initialPos.z);
+    // Position.y - это позиция глаз, поэтому добавляем смещение
+    player.getPosition().y = startY + player.getCollisionOffset();
+    camera.Position = player.getPosition();
     // Начальная Позиция Камеры
-    camera.Position = glm::vec3(0.0f, 25.0f, 3.0f);
+    // camera.Position = glm::vec3(0.0f, 25.0f, 3.0f);
 
     float deltaTime = 0.0f;
     float lastFrame = 0.0f;
@@ -52,8 +60,8 @@ int main() {
     while (!glfwWindowShouldClose(window.getGLFWwindow())) {
         window.updateDisplay();
         deltaTime = window.getFrameTimeSeconds();
-
-        Input::processInput(window.getGLFWwindow(), camera, deltaTime);
+        player.update(deltaTime, terrain);
+        inputHandler.processInput(window.getGLFWwindow(), camera, player ,deltaTime);
 
         // --- ПЛОСКОСТИ ОТСЕЧЕНИЯ ---
         renderer.resetClipPlane();

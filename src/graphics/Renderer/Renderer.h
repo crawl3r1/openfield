@@ -66,5 +66,5 @@ private:
     WaterShader waterShader;
     WaterRenderer* waterRenderer;
     std::vector<WaterTile> waterTiles;
-    const float WATER_HEIGHT = 10.0f;
+    const float WATER_HEIGHT = 20.0f;
 };

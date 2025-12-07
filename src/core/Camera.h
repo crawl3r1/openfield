@@ -5,7 +5,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
-enum Camera_Movement {
+enum class Camera_Movement {
     FORWARD,
     BACKWARD,
     LEFT,
@@ -67,12 +67,12 @@ public:
 
     void ProcessKeyboard(Camera_Movement direction, float deltaTime){
         float velocity = MovementSpeed * deltaTime;
-        if (direction == FORWARD)  Position += Front * velocity;
-        if (direction == BACKWARD) Position -= Front * velocity;
-        if (direction == LEFT)     Position -= Right * velocity;
-        if (direction == RIGHT)    Position += Right * velocity;
-        if (direction == TOP)      Position += WorldUp * velocity;
-        if (direction == BOTTOM)   Position -= WorldUp * velocity;
+        if (direction == Camera_Movement::FORWARD)  Position += Front * velocity;
+        if (direction == Camera_Movement::BACKWARD) Position -= Front * velocity;
+        if (direction == Camera_Movement::LEFT)     Position -= Right * velocity;
+        if (direction == Camera_Movement::RIGHT)    Position += Right * velocity;
+        if (direction == Camera_Movement::TOP)      Position += WorldUp * velocity;
+        if (direction == Camera_Movement::BOTTOM)   Position -= WorldUp * velocity;
     }
 
     void ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainPitch = true){

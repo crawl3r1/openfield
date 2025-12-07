@@ -68,6 +68,10 @@ add_executable(openfield src/main.cpp
         src/graphics/grass/GrassRenderer.cpp
         src/graphics/grass/GrassRenderer.h
         src/graphics/Heightmap/Heightmap.cpp
+        src/entities/Entity.cpp
+        src/entities/Entity.h
+        src/entities/Player.cpp
+        src/entities/Player.h
 )
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")

@@ -48,6 +48,7 @@ public:
 
     unsigned int getHeightmapTexID() const;
     glm::vec2 getTerrainScale() const;
+    float getHeightWorld(float xWorld, float zWorld) const;
 
 private:
     int width = 0, height = 0;

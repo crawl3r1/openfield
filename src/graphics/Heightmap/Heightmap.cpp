@@ -164,6 +164,32 @@ float HeightMap::getHeight(int x, int y) const {
     return heights[cy * width + cx];
 }
 
+float HeightMap::getHeightWorld(float xWorld, float zWorld) const {
+    float xMap = xWorld + width / 2;
+    float yMap = zWorld + height / 2;
+
+    int x1 = (int)std::floor(xMap);
+    int y1 = (int)std::floor(yMap);
+
+    if (x1 < 0 || y1 < 0 || x1 >= width || y1 >= height - 1) {
+        return getHeight((int)xMap, (int)yMap);
+    }
+
+    float x_frac = xMap - x1;
+    float y_frac = yMap - y1;
+
+    float h11 = getHeight(x1, y1);
+    float h12 = getHeight(x1, y1 + 1);
+    float h21 = getHeight(x1 + 1, y1);
+    float h22 = getHeight(x1 + 1, y1 + 1);
+
+    float h_top = h11 + (h21 - h11) * x_frac;
+    float h_bottom = h12 + (h22 - h12) * x_frac;
+
+    float final_height = h_top + (h_bottom - h_top) * y_frac;
+    return final_height;
+}
+
 glm::vec3 HeightMap::calcNormal(int x, int y) const {
     float hL = getHeight(x - 1, y);
     float hR = getHeight(x + 1, y);
