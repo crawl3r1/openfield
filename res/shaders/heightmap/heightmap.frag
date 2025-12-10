@@ -1,29 +1,32 @@
 #version 330 core
 out vec4 FragColor;
 
-// --- Входные данные ---
+// --- Input data ---
 in vec3 FragPos;
 in vec3 Normal;
 in vec2 TexCoord;
-in float Height;
-in float Slope;
 in mat3 TBN;
 
 // --- Uniforms ---
 uniform vec3 ViewPos;
 
-// --- Текстуры для обоих режимов ---
-uniform sampler2D albedoMap;
-uniform sampler2D normalMap;
+// --- Grass Material ---
+uniform sampler2D grass_albedoMap;
+uniform sampler2D grass_normalMap;
+uniform bool grass_useARM;
+uniform sampler2D grass_armMap;
+uniform sampler2D grass_aoMap;
+uniform sampler2D grass_roughnessMap;
+uniform sampler2D grass_metallicMap;
 
-// --- ARM режим ---
-uniform bool useARM;
-uniform sampler2D armMap;
-
-// --- Раздельный режим ---
-uniform sampler2D aoMap;
-uniform sampler2D roughnessMap;
-uniform sampler2D metallicMap;
+// --- Rock Material ---
+uniform sampler2D rock_albedoMap;
+uniform sampler2D rock_normalMap;
+uniform bool rock_useARM;
+uniform sampler2D rock_armMap;
+uniform sampler2D rock_aoMap;
+uniform sampler2D rock_roughnessMap;
+uniform sampler2D rock_metallicMap;
 
 // --- IBL ---
 struct IBL {
@@ -33,11 +36,11 @@ struct IBL {
 };
 uniform IBL ibl;
 
-// --- Точечные источники света (было у вас) ---
+// --- Point lights ---
 uniform vec3 lightPositions[4];
 uniform vec3 lightColors[4];
 
-// --- [НОВОЕ] Направленный свет (Солнце) ---
+// --- Directional light (Sun) ---
 struct DirLight {
     vec3 direction;
     vec3 ambient;
@@ -46,168 +49,182 @@ struct DirLight {
 };
 uniform DirLight dirLight;
 
-uniform float lod;  // 0.0 = full detail, 1.0 = low detail
-
 const float PI = 3.14159265359;
 
 // -----------------------------------------------------------------------------
-// PBR вспомогательные функции
+// Fast Triplanar Sampling
 // -----------------------------------------------------------------------------
-float DistributionGGX(vec3 N, vec3 H, float roughness)
-{
-    float a2 = roughness * roughness;
-    float NdotH = max(dot(N, H), 0.0);
-    float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
-    return a2 / (PI * denom * denom);
+vec3 triplanarBlend(vec3 normal) {
+    vec3 blend = abs(normal);
+    blend = blend / (blend.x + blend.y + blend.z + 0.001);
+    return blend;
 }
 
-float GeometrySchlickGGX(float NdotV, float k)
-{
+vec3 sampleTriplanar(sampler2D tex, vec3 pos, vec3 blend, float scale) {
+    vec3 x = texture(tex, pos.zy * scale).rgb;
+    vec3 y = texture(tex, pos.xz * scale).rgb;
+    vec3 z = texture(tex, pos.xy * scale).rgb;
+    return x * blend.x + y * blend.y + z * blend.z;
+}
+
+float sampleTriplanarScalar(sampler2D tex, vec3 pos, vec3 blend, float scale) {
+    float x = texture(tex, pos.zy * scale).r;
+    float y = texture(tex, pos.xz * scale).r;
+    float z = texture(tex, pos.xy * scale).r;
+    return x * blend.x + y * blend.y + z * blend.z;
+}
+
+// Simplified normal mapping
+vec3 triplanarNormal(sampler2D normalMap, vec3 pos, vec3 worldNormal, vec3 blend, float scale) {
+    vec3 nx = texture(normalMap, pos.zy * scale).rgb * 2.0 - 1.0;
+    vec3 ny = texture(normalMap, pos.xz * scale).rgb * 2.0 - 1.0;
+    vec3 nz = texture(normalMap, pos.xy * scale).rgb * 2.0 - 1.0;
+
+    vec3 tn = nx * blend.x + ny * blend.y + nz * blend.z;
+    return normalize(worldNormal + tn * 0.3);
+}
+
+// -----------------------------------------------------------------------------
+// Simplified PBR (Optimized)
+// -----------------------------------------------------------------------------
+float D_GGX(float NdotH, float roughness) {
+    float a2 = roughness * roughness;
+    float d = NdotH * NdotH * (a2 - 1.0) + 1.0;
+    return a2 / (PI * d * d);
+}
+
+float G_SchlickGGX(float NdotV, float roughness) {
+    float k = roughness * roughness * 0.5;
     return NdotV / (NdotV * (1.0 - k) + k);
 }
 
-float GeometrySmith(vec3 N, vec3 V, vec3 L, float k)
-{
-    return GeometrySchlickGGX(max(dot(N, V), 0.0), k) *
-    GeometrySchlickGGX(max(dot(N, L), 0.0), k);
-}
-
-vec3 fresnelSchlickRoughness(float cosTheta, vec3 F0, float roughness)
-{
-    vec3 r = max(vec3(1.0 - roughness), F0) - F0;
-    float p = clamp(1.0 - cosTheta, 0.0, 1.0);
-    p = p * p * p * p * p;
-    return F0 + r * p;
+vec3 F_Schlick(float cosTheta, vec3 F0) {
+    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
 }
 
 // -----------------------------------------------------------------------------
-// Основной шейдер
+// Main Shader
 // -----------------------------------------------------------------------------
-void main()
-{
-    // ----- UV с LOD -----
-    float tiling = mix(5.0, 20.0, lod);
-    float offset = mix(0.01, 0.0, lod);
-    vec2 uv = TexCoord * tiling + FragPos.xz * offset;
+void main() {
+    // Calculate blend weights once
+    vec3 blend = triplanarBlend(Normal);
 
-    // ----- Считывание текстур -----
-    vec3 baseAlbedo    = texture(albedoMap, uv).rgb;
-    vec3 tangentNormal = vec3(0.0);
-    if (lod < 0.5) {
-        tangentNormal = texture(normalMap, uv).rgb * 2.0 - 1.0;
-    }
+    // Material scales
+    const float grassScale = 0.01;
+    const float rockScale = 0.01;
 
-    // ----- PBR параметры -----
-    float roughness;
-    float metallic;
-    float ao;
+    // Sample grass material
+    vec3 grassAlbedo = sampleTriplanar(grass_albedoMap, FragPos, blend, grassScale);
+    vec3 grassNormal = triplanarNormal(grass_normalMap, FragPos, Normal, blend, grassScale);
 
-    if (useARM) {
-        vec3 arm = texture(armMap, uv).rgb;
-        ao        = arm.r;
-        roughness = arm.g;
-        metallic  = arm.b;
+    float grassAO, grassRough, grassMetal;
+    if (grass_useARM) {
+        vec3 arm = sampleTriplanar(grass_armMap, FragPos, blend, grassScale);
+        grassAO = arm.r;
+        grassRough = arm.g;
+        grassMetal = arm.b;
     } else {
-        ao        = texture(aoMap, uv).r;
-        roughness = texture(roughnessMap, uv).r;
-        metallic  = texture(metallicMap, uv).r;
+        grassAO = sampleTriplanarScalar(grass_aoMap, FragPos, blend, grassScale);
+        grassRough = sampleTriplanarScalar(grass_roughnessMap, FragPos, blend, grassScale);
+        grassMetal = sampleTriplanarScalar(grass_metallicMap, FragPos, blend, grassScale);
     }
 
-    // ----- Ограничения и модификаторы -----
-    roughness = clamp(roughness, 0.85, 1.0);
-    metallic  = metallic * 0.1;
+    // Sample rock material
+    vec3 rockAlbedo = sampleTriplanar(rock_albedoMap, FragPos, blend, rockScale);
+    vec3 rockNormal = triplanarNormal(rock_normalMap, FragPos, Normal, blend, rockScale);
 
-    // Скалы
-    float rockFactor = max(smoothstep(0.3, 0.8, Slope),
-                           smoothstep(10.0, 25.0, Height));
-    roughness = mix(roughness, 0.95, rockFactor);
-
-    vec3 albedo = baseAlbedo * baseAlbedo * 1.1;
-
-    // ----- Нормаль -----
-    vec3 N = normalize(Normal);
-    if (lod < 0.5) {
-        vec3 N_tangent = normalize(TBN * tangentNormal);
-        float tbnDet = dot(cross(TBN[0], TBN[1]), TBN[2]);
-        N = (abs(tbnDet) > 0.9) ? N_tangent : N;
+    float rockAO, rockRough, rockMetal;
+    if (rock_useARM) {
+        vec3 arm = sampleTriplanar(rock_armMap, FragPos, blend, rockScale);
+        rockAO = arm.r;
+        rockRough = arm.g;
+        rockMetal = arm.b;
+    } else {
+        rockAO = sampleTriplanarScalar(rock_aoMap, FragPos, blend, rockScale);
+        rockRough = sampleTriplanarScalar(rock_roughnessMap, FragPos, blend, rockScale);
+        rockMetal = sampleTriplanarScalar(rock_metallicMap, FragPos, blend, rockScale);
     }
 
+    // Blend materials based on slope and height
+    float slope = 1.0 - Normal.y;
+    float height = FragPos.y;
+
+    float slopeFactor = smoothstep(1.25, 2.5, slope);
+    float heightFactor = smoothstep(10.0, 50.0, height);
+    float blend_mat = clamp(max(slopeFactor, heightFactor * 0.9), 0.0, 1.0);
+
+    // Add noise variation to blend
+    float noise = fract(sin(dot(FragPos.xz, vec2(12.9898, 78.233))) * 43758.5453);
+    blend_mat = clamp(blend_mat + (noise - 0.5) * 0.12, 0.0, 1.0);
+
+    // Final material properties
+    vec3 albedo = mix(grassAlbedo, rockAlbedo, blend_mat);
+    vec3 N = normalize(mix(grassNormal, rockNormal, blend_mat));
+    float ao = mix(grassAO, rockAO, blend_mat);
+    float roughness = clamp(mix(grassRough, rockRough, blend_mat), 0.15, 1.0);
+    float metallic = mix(grassMetal, rockMetal, blend_mat) * 0.1;
+
+    // Apply gamma correction to albedo
+    albedo = pow(albedo, vec3(2.2)) * 1.1;
+
+    // View and lighting vectors
     vec3 V = normalize(ViewPos - FragPos);
+    vec3 L = normalize(-dirLight.direction);
+    vec3 H = normalize(V + L);
+
+    // PBR calculations
+    float NdotL = max(dot(N, L), 0.0);
+    float NdotV = max(dot(N, V), 0.001);
+    float NdotH = max(dot(N, H), 0.0);
+    float VdotH = max(dot(V, H), 0.0);
+
     vec3 F0 = mix(vec3(0.04), albedo, metallic);
 
-    // ----- Расчет освещения (Lo) -----
-    vec3 Lo = vec3(0.0);
+    // Cook-Torrance BRDF
+    float D = D_GGX(NdotH, roughness);
+    float G = G_SchlickGGX(NdotV, roughness) * G_SchlickGGX(NdotL, roughness);
+    vec3 F = F_Schlick(VdotH, F0);
 
-    // Предварительный расчет k для Direct Lighting (Smith GGX)
-    float k = (roughness + 1.0);
-    k = k * k / 8.0;
+    vec3 specular = (D * G * F) / (4.0 * NdotV * NdotL + 0.001);
+    vec3 kD = (vec3(1.0) - F) * (1.0 - metallic);
 
-    // =========================================================================
-    // 1. [НОВОЕ] Направленный свет (Солнце)
-    // =========================================================================
-    {
-        vec3 L = normalize(-dirLight.direction); // Вектор К свету
-        vec3 H = normalize(V + L);
+    // Direct lighting (sun)
+    vec3 Lo = (kD * albedo / PI + specular) * dirLight.diffuse * NdotL;
 
-        // Для солнца нет затухания от дистанции, берем diffuse как radiance
-        vec3 radiance = dirLight.diffuse;
-
-        float NDF = DistributionGGX(N, H, roughness);
-        float G   = GeometrySmith(N, V, L, k);
-        vec3  F   = fresnelSchlickRoughness(max(dot(H, V), 0.0), F0, roughness);
-
-        vec3 numerator    = NDF * G * F;
-        float denominator = 4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001;
-        vec3 specular     = numerator / denominator;
-
-        vec3 kS = F;
-        vec3 kD = (1.0 - kS) * (1.0 - metallic);
-
-        float NdotL = max(dot(N, L), 0.0);
-        Lo += (kD * albedo / PI + specular) * radiance * NdotL;
-    }
-
-    // =========================================================================
-    // 2. Точечные источники (как было раньше)
-    // =========================================================================
-    for (int i = 0; i < 4; ++i)
-    {
-        vec3 L = normalize(lightPositions[i] - FragPos);
-        vec3 H = normalize(V + L);
-
+    // Add point lights (optional, for nearby detail)
+    for (int i = 0; i < 4; ++i) {
         float dist = length(lightPositions[i] - FragPos);
-        vec3  radiance = lightColors[i] / (dist * dist);
+        if (dist < 150.0) {
+            vec3 L_point = normalize(lightPositions[i] - FragPos);
+            vec3 H_point = normalize(V + L_point);
+            vec3 radiance = lightColors[i] / (dist * dist);
 
-        float NDF = DistributionGGX(N, H, roughness);
-        float G   = GeometrySmith(N, V, L, k);
-        vec3  F   = fresnelSchlickRoughness(max(dot(H, V), 0.0), F0, roughness);
+            float NdotL_p = max(dot(N, L_point), 0.0);
+            float NdotH_p = max(dot(N, H_point), 0.0);
+            float VdotH_p = max(dot(V, H_point), 0.0);
 
-        vec3 specular = (NDF * G * F) /
-        (4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001);
+            float D_p = D_GGX(NdotH_p, roughness);
+            float G_p = G_SchlickGGX(NdotV, roughness) * G_SchlickGGX(NdotL_p, roughness);
+            vec3 F_p = F_Schlick(VdotH_p, F0);
 
-        vec3 kS = F;
-        vec3 kD = (1.0 - kS) * (1.0 - metallic);
+            vec3 spec_p = (D_p * G_p * F_p) / (4.0 * NdotV * NdotL_p + 0.001);
+            vec3 kD_p = (vec3(1.0) - F_p) * (1.0 - metallic);
 
-        Lo += (kD * albedo / PI + specular) * radiance * max(dot(N, L), 0.0);
+            Lo += (kD_p * albedo / PI + spec_p) * radiance * NdotL_p;
+        }
     }
 
-    // ----- Ambient (IBL + Ambient от Солнца) -----
-    // Получаем свет от неба (IBL)
-    vec3 irradiance = texture(ibl.irradianceMap, N).rgb * 3.0; // * 3.0 можно убрать, если слишком ярко
-    vec3 diffuseIBL = irradiance * albedo;
+    // Ambient lighting (IBL + sun ambient)
+    vec3 irradiance = texture(ibl.irradianceMap, N).rgb * 3.0;
+    vec3 ambient = (irradiance * albedo + dirLight.ambient * albedo) * ao;
 
-    // [ИЗМЕНЕНО] Складываем IBL Diffuse и Ambient от Солнца
-    // Это предотвращает абсолютно черные тени там, куда не попадает солнце, но где нет сильного IBL
-    vec3 ambientTerm = diffuseIBL + (dirLight.ambient * albedo);
-
-    vec3 ambient = ambientTerm * ao;
-
+    // Combine
     vec3 color = ambient + Lo;
 
-    // ----- Тональная компрессия -----
-    color *= 1.5;
+    // Tone mapping and gamma correction
+    color = color * 1.3;
     color = color / (color + vec3(1.0));
-    color = pow(color, vec3(0.4545));
+    color = pow(color, vec3(1.0 / 2.2));
 
     FragColor = vec4(color, 1.0);
 }

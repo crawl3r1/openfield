@@ -65,7 +65,21 @@ void main(void) {
     specular = pow(specular, shineDamper);
     vec3 specularHighlights = lightColour * specular * reflectivity * clamp(waterDepth/5.0, 0.0, 1.0);
 
-    out_Color = mix(reflectColour, refractColour, refractiveFactor);
-    out_Color = mix(out_Color, vec4(0.0, 0.3, 0.5, 1.0), 0.2) + vec4(specularHighlights, 0.0);
-    out_Color.a = clamp(waterDepth/5.0, 0.0, 1.0);
+//    out_Color = mix(reflectColour, refractColour, refractiveFactor);
+//    out_Color = mix(out_Color, vec4(0.0, 0.3, 0.5, 1.0), 0.2) + vec4(specularHighlights, 0.0);
+//    out_Color.a = clamp(waterDepth/5.0, 0.0, 1.0);
+    vec4 baseColour;
+    vec4 finalColor;
+
+    if (dot(viewVector, vec3(0.0, 1.0, 0.0)) > 0.0) {
+        baseColour = mix(reflectColour, refractColour, refractiveFactor);
+        finalColor = mix(baseColour, vec4(0.0, 0.3, 0.5, 1.0), 0.2) + vec4(specularHighlights, 0.0);
+        finalColor.a = clamp(waterDepth/5.0, 0.0, 1.0);
+    } else {
+        finalColor = texture(refractionTexture, refractTexCoords.xy);
+        finalColor = mix(finalColor, vec4(0.0, 0.3, 0.5, 1.0), 0.2);
+        finalColor.a = 1.0;
+    }
+
+    out_Color = finalColor;
 }

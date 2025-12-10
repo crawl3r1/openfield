@@ -72,6 +72,8 @@ add_executable(openfield src/main.cpp
         src/entities/Entity.h
         src/entities/Player.cpp
         src/entities/Player.h
+        src/graphics/foliage/TreeInstancing.cpp
+        src/graphics/foliage/TreeInstancing.h
 )
 
 # Линковка библиотек (fix: glfw target is "glfw", not "glfw3::glfw3")

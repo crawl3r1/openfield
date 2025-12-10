@@ -223,6 +223,7 @@ void Renderer::renderWaterEffects(Camera &camera, HeightMap &terrain) {
 
     heightMapShader.use();
     heightMapShader.setVec4("plane", refractionClipPlane);
+    renderSkybox(camera);
 
     renderTerrain(terrain, camera, heightMapShader);
 

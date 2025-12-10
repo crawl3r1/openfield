@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "entities/Player.h"
+#include "graphics/foliage/TreeInstancing.h"
 #include "graphics/grass/GrassRenderer.h"
 
 int main() {
@@ -33,12 +34,28 @@ int main() {
     renderer.initIBL("res/textures/HDR/puresky.hdr");
 
     // Карта Высот (Террейн)
-    HeightMap terrain(
-        "res/textures/terrain/iceland_heightmap.png",
+    // HeightMap terrain(
+    //     "res/textures/terrain/iceland_heightmap.png",
+    //     renderer.heightMapShader,
+    //     "res/textures/PBR/aerial_grass",
+    //     "res/textures/PBR/rocks"
+    // );
+    HeightMap terrain
+    (
+        "",
         renderer.heightMapShader,
-        "res/textures/PBR/aerial_grass",
-        "res/textures/PBR/rocks"
+        "res/textures/PBR/grass_test",
+        "res/textures/PBR/snow",
+        true,
+        2048,
+        1428,
+        1.0f
     );
+
+    Model treeModel("res/textures/tree/tree.obj");
+    Shader treeShader("res/shaders/tree.vert", "res/shaders/tree.frag");
+    TreeInstancing trees(&treeModel, &terrain);
+    trees.generateTrees(50, 1428);
 
     glm::vec3 initialPos = glm::vec3(0.0f, 0.0f, 3.0f);
     Player player(initialPos, camera); // Передаем ссылку на камеру
@@ -61,7 +78,7 @@ int main() {
         window.updateDisplay();
         deltaTime = window.getFrameTimeSeconds();
         player.update(deltaTime, terrain);
-        inputHandler.processInput(window.getGLFWwindow(), camera, player ,deltaTime);
+        inputHandler.processInput(window.getGLFWwindow(), camera, player, deltaTime);
 
         // --- ПЛОСКОСТИ ОТСЕЧЕНИЯ ---
         renderer.resetClipPlane();

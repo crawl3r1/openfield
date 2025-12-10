@@ -1,0 +1,16 @@
+#version 430 core
+
+layout (local_size_x = 16, local_size_y = 16) in;
+layout (r32f, binding = 0) uniform image2D u_HeightMap;
+
+uniform int u_MapSize;
+uniform float u_Frequency = 0.005;
+uniform int u_Seed = 1337;
+
+void main() {
+    ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+    if (id.x >= u_MapSize || id >= u_MapSize) return;
+    vec2 p = vec2(id) * u_Frequency;
+    float totalHeight = 0.5;
+    imageStore(u_HeightMap, id, vec4(totalHeight, 0.0, 0.0, 1.0));
+}

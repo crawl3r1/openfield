@@ -2,10 +2,10 @@
 
 LightManager::LightManager() {
     // dirLight
-    dirLight.direction = glm::vec3(-0.2f, 1.0f, -0.3f);
-    dirLight.ambient = glm::vec3(1.55f);
-    dirLight.diffuse = glm::vec3(0.8f);
-    dirLight.specular = glm::vec3(0.8f);
+    dirLight.direction = glm::normalize(glm::vec3(-0.6f, 0.4f, -0.8f));
+    dirLight.ambient = glm::vec3(0.01f); // Минимальный вклад. IBL должен делать основную работу.
+    dirLight.diffuse = glm::vec3(3.0f, 2.8f, 2.5f); // Увеличить яркость диффуза для сильного солнца (компенсировать Ambient)
+    dirLight.specular = glm::vec3(3.0f); // Яркие блики
 
     // pointPositions
     glm::vec3 pointPositions[] = {
