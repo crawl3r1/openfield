@@ -326,6 +326,12 @@ void HeightMap::createChunksFromHeights() {
             glBufferData(GL_ELEMENT_ARRAY_BUFFER, chunk.indices.size() * sizeof(unsigned),
                          chunk.indices.data(), GL_STATIC_DRAW);
 
+            chunk.indexCount = static_cast<int>(chunk.indices.size());
+
+            chunk.vertices.clear();
+            chunk.vertices.shrink_to_fit();
+            chunk.indices.clear();
+            chunk.indices.shrink_to_fit();
             chunks.push_back(chunk);
         }
     }
@@ -626,7 +632,7 @@ void HeightMap::render(const Camera &camera, const glm::mat4 &projection, const 
 
         glBindVertexArray(chunk.VAO);
         glDrawElements(GL_TRIANGLE_STRIP,
-                       static_cast<GLsizei>(chunk.indices.size()),
+                       static_cast<GLsizei>(chunk.indexCount),
                        GL_UNSIGNED_INT,
                        nullptr);
         // if its broken then fix lol

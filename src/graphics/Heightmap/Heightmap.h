@@ -18,6 +18,7 @@ struct TerrainChunk {
     glm::vec2 chunkPos;
     int numStrips = 0;
     int numTrisPerStrip = 0;
+    int indexCount = 0;
 };
 
 // Structure for storing PBR material textures
