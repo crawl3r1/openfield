@@ -16,8 +16,22 @@
 #include "entities/Player.h"
 
 int main() {
-    const unsigned int SCR_WIDTH = 1920;
-    const unsigned int SCR_HEIGHT = 1200;
+    // glfwWindowHint(GLFW_RED_BITS, mode->redBits);
+    // glfwWindowHint(GLFW_GREEN_BITS, mode->greenBits);
+    // glfwWindowHint(GLFW_BLUE_BITS, mode->blueBits);
+    // glfwWindowHint(GLFW_REFRESH_RATE, mode->refreshRate);
+
+    if (!glfwInit()) {
+        std::cerr << "Failed to initialize GLFW\n";
+        exit(-1);
+    }
+
+    GLFWmonitor *monitor = glfwGetPrimaryMonitor();
+    const GLFWvidmode *mode = glfwGetVideoMode(monitor);
+    std::cout << mode->width << " // " << mode->height << '\n';
+
+    const unsigned int SCR_WIDTH = mode->width;
+    const unsigned int SCR_HEIGHT = mode->height;
 
     // Camera and Window
     Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
@@ -31,9 +45,9 @@ int main() {
     glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 
     renderer.dirLight.direction = glm::vec3(-0.2f, -1.0f, -0.3f);
-    renderer.dirLight.ambient   = glm::vec3(0.05f);
-    renderer.dirLight.diffuse   = glm::vec3(0.4f);
-    renderer.dirLight.specular  = glm::vec3(0.5f);
+    renderer.dirLight.ambient = glm::vec3(0.05f);
+    renderer.dirLight.diffuse = glm::vec3(0.4f);
+    renderer.dirLight.specular = glm::vec3(0.5f);
 
     glm::vec3 pointPositions[] = {
         glm::vec3(0.7f, 0.2f, 2.0f),
@@ -44,13 +58,13 @@ int main() {
 
     for (int i = 0; i < 4; ++i) {
         PointLight light;
-        light.position  = pointPositions[i];
-        light.constant  = 1.0f;
-        light.linear    = 0.09f;
+        light.position = pointPositions[i];
+        light.constant = 1.0f;
+        light.linear = 0.09f;
         light.quadratic = 0.032f;
-        light.ambient   = glm::vec3(0.05f);
-        light.diffuse   = glm::vec3(0.8f);
-        light.specular  = glm::vec3(1.0f);
+        light.ambient = glm::vec3(0.05f);
+        light.diffuse = glm::vec3(0.8f);
+        light.specular = glm::vec3(1.0f);
         renderer.pointLights.push_back(light);
     }
 

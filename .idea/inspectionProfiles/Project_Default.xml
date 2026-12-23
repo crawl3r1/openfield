@@ -1,6 +1,13 @@
 <component name="InspectionProjectProfileManager">
   <profile version="1.0">
     <option name="myName" value="Project Default" />
+    <inspection_tool class="GlslInspectionConstructorNoArguments" enabled="false" level="WARNING" enabled_by_default="false" />
+    <inspection_tool class="GlslInspectionCyclicImports" enabled="false" level="WARNING" enabled_by_default="false" />
+    <inspection_tool class="GlslInspectionIncompatibleType" enabled="false" level="WARNING" enabled_by_default="false" />
+    <inspection_tool class="GlslInspectionMissingReturn" enabled="false" level="WARNING" enabled_by_default="false" />
+    <inspection_tool class="GlslInspectionOperatorDoesNotOperate" enabled="false" level="WARNING" enabled_by_default="false" />
+    <inspection_tool class="GlslInspectionTooFewArguments" enabled="false" level="WARNING" enabled_by_default="false" />
+    <inspection_tool class="GlslInspectionTooManyArguments" enabled="false" level="WARNING" enabled_by_default="false" />
     <inspection_tool class="SpellCheckingInspection" enabled="false" level="TYPO" enabled_by_default="false">
       <option name="processCode" value="true" />
       <option name="processLiterals" value="true" />
