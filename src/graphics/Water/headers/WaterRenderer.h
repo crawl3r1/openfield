@@ -21,7 +21,7 @@ private:
     float WAVE_SPEED = 0.02f;
 
     RawModel quad;
-    WaterShader *shader; // Используем указатель, так как объект шейдера живет дольше рендера
+    WaterShader *shader;
     WaterFrameBuffers* fbos;
 
     float moveFactor = 0;
@@ -34,7 +34,6 @@ private:
     void setUpVAO(Loader &loader);
 
 public:
-    // Принимаем loader по ссылке, shader по указателю (или ссылке), projection по ссылке
     WaterRenderer(Loader &loader, WaterShader *shader, const glm::mat4 &projectionMatrix);
     WaterRenderer(Loader &loader, WaterShader *shader, const glm::mat4 &projectionMatrix, WaterFrameBuffers* fbos);
 

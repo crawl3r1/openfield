@@ -1,6 +1,5 @@
 #version 400 core
 
-// ❗ ДОБАВЛЕНА ЯВНАЯ ЛОКАЦИЯ (индекс 0)
 layout(location = 0) in vec2 position;
 
 out vec4 clipSpace;
@@ -23,9 +22,4 @@ void main(void) {
     textureCoords = vec2(position.x/2.0 + 0.5, position.y/2.0 + 0.5) * tiling;
     toCameraVector = cameraPosition - worldPosition.xyz;
     fromLightVector = worldPosition.xyz - lightPosition;
-    // Используем мировые X и Z, масштабированные по размеру плитки (60.0).
-    // Это гарантирует, что текстура будет стационарной в мире.
-//    textureCoords = worldPosition.xz / TILE_SCALE;
-
-    // ... (дальнейший код для moveFactor из предыдущего ответа)
 }

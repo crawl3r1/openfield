@@ -4,7 +4,6 @@
 
 Window::Window(int width, int height, const char *title)
     : window(nullptr), camera(nullptr), lastX(width / 2.0f), lastY(height / 2.0f), firstMouse(true) {
-
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -18,11 +17,11 @@ Window::Window(int width, int height, const char *title)
     }
 
     glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetScrollCallback(window, scroll_callback);
-
 
     lastFrameTime = glfwGetTime();
 

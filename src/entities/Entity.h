@@ -1,6 +1,6 @@
 #pragma once
 #include <glm/glm.hpp>
-#include <algorithm> // Для std::clamp
+#include <algorithm>
 
 class HeightMap;
 

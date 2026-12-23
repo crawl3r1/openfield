@@ -29,7 +29,6 @@ void Player::processMovement(Player_Movement direction) {
     glm::vec3 right = playerCamera.Right;
 
     if (CurrentMode == WALKING) {
-        // Горизонтальное движение
         front.y = 0.0f;
         if (glm::length(front) > 0.0f) {
             front = glm::normalize(front);
@@ -39,7 +38,6 @@ void Player::processMovement(Player_Movement direction) {
             right = glm::normalize(right);
         }
     } else {
-        // В режиме полёта — движение в направлении взгляда
         front = glm::normalize(front);
         right = glm::normalize(right);
     }
@@ -61,7 +59,6 @@ void Player::processMovement(Player_Movement direction) {
 }
 
 void Player::updateWalking(float deltaTime, const HeightMap &terrain) {
-    // Целевая горизонтальная скорость
     glm::vec3 targetVelocity(0.0f);
 
     if (glm::length(glm::vec2(MoveDirection.x, MoveDirection.z)) > 0.0f) {
@@ -70,7 +67,6 @@ void Player::updateWalking(float deltaTime, const HeightMap &terrain) {
         targetVelocity.z = normalizedDir.z * MoveSpeed;
     }
 
-    // Плавное приближение к целевой скорости
     float factor;
     if (IsGrounded) {
         factor = 1.0f - exp(-Friction * deltaTime);
@@ -82,7 +78,6 @@ void Player::updateWalking(float deltaTime, const HeightMap &terrain) {
     Velocity.x += (targetVelocity.x - Velocity.x) * factor;
     Velocity.z += (targetVelocity.z - Velocity.z) * factor;
 
-    // Физика с гравитацией и столкновениями
     applyPhysics(deltaTime, terrain);
 
     IsGrounded = (Velocity.y == 0.0f);
@@ -99,7 +94,6 @@ void Player::updateFlying(float deltaTime) {
     float factor = 1.0f - exp(-Friction * deltaTime);
     Velocity += (targetVelocity - Velocity) * factor;
 
-    // Обновляем позицию напрямую (без гравитации)
     Position += Velocity * deltaTime;
 }
 
@@ -110,9 +104,7 @@ void Player::update(float deltaTime, const HeightMap &terrain) {
         updateFlying(deltaTime);
     }
 
-    // Сброс направления
     MoveDirection = glm::vec3(0.0f);
 
-    // Камера следует за игроком
     updateCameraPosition();
 }

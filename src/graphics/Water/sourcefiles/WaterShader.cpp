@@ -4,10 +4,6 @@
 
 WaterShader::WaterShader()
     : Shader(VERTEX_FILE, FRAGMENT_FILE, ShaderType::Water) {
-    // В Java здесь вызывался bindAttributes() и getAllUniformLocations().
-    // В вашем C++ классе Shader это не требуется:
-    // 1. Атрибуты должны быть заданы через layout(location=0) в самом файле шейдера.
-    // 2. Юниформы ищутся по имени автоматически в методах set...() базового класса.
 }
 
 void WaterShader::loadProjectionMatrix(const glm::mat4 &projection) {
@@ -15,7 +11,6 @@ void WaterShader::loadProjectionMatrix(const glm::mat4 &projection) {
 }
 
 void WaterShader::loadViewMatrix(Camera &camera) {
-    // Используем Maths::createViewMatrix (предполагаем, что он статичный, как в Java)
     glm::mat4 viewMatrix = camera.GetViewMatrix();
     setMat4("viewMatrix", viewMatrix);
     setVec3("cameraPosition", camera.getPosition());

@@ -35,7 +35,7 @@ protected:
     Camera& playerCamera;
 
     float MoveSpeed = 10.0f;
-    const float FlySpeed = 20.0f;
+    const float FlySpeed = 60.0f;
     const float JumpVelocity = 18.0f;
     const float Friction = 12.0f;
 

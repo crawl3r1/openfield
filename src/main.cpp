@@ -16,11 +16,6 @@
 #include "entities/Player.h"
 
 int main() {
-    // glfwWindowHint(GLFW_RED_BITS, mode->redBits);
-    // glfwWindowHint(GLFW_GREEN_BITS, mode->greenBits);
-    // glfwWindowHint(GLFW_BLUE_BITS, mode->blueBits);
-    // glfwWindowHint(GLFW_REFRESH_RATE, mode->refreshRate);
-
     if (!glfwInit()) {
         std::cerr << "Failed to initialize GLFW\n";
         exit(-1);
@@ -75,12 +70,12 @@ int main() {
     renderer.initIBL("res/textures/HDR/puresky.hdr");
     PBRMaterial material = PBRMaterial::fromFolder("res/models/mountain_cat");
     // PBRMaterial pbrMaterial = PBRMaterial::fromFolder("res/models/grass");
-    Model grass("res/models/grass_gltf/grass_bermuda_01_1k.glb");
+    // Model grass("res/models/grass_gltf/grass_bermuda_01_1k.glb");
     Model mountainCat("res/models/mountain_cat/mountaincat.obj");
     // grass.loadPBRMaterialsFromFolder("res/models/grass/textures");
     // renderer.addModel(&grass, &pbrShader, glm::vec3(0, 30, 0));
     renderer.addModel(&mountainCat, &modelShader, glm::vec3(0.0f, 20.0f, 0.0f));
-    renderer.addModel(&grass, &modelShader, glm::vec3(0.0f, 30.0f, 0.0f));
+    // renderer.addModel(&grass, &modelShader, glm::vec3(0.0f, 30.0f, 0.0f));
 
     HeightMap terrain
     (

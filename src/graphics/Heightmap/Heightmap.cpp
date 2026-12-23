@@ -1,4 +1,4 @@
-#include "HeightMap.h"
+#include "Heightmap.h"
 #include <GL/glew.h>
 #include <filesystem>
 
@@ -8,31 +8,31 @@
 
 // Permutation table for Perlin noise
 const int HeightMap::permutation[512] = {
-    151,160,137,91,90,15,131,13,201,95,96,53,194,233,7,225,140,36,103,30,69,142,
-    8,99,37,240,21,10,23,190,6,148,247,120,234,75,0,26,197,62,94,252,219,203,117,
-    35,11,32,57,177,33,88,237,149,56,87,174,20,125,136,171,168,68,175,74,165,71,
-    134,139,48,27,166,77,146,158,231,83,111,229,122,60,211,133,230,220,105,92,41,
-    55,46,245,40,244,102,143,54,65,25,63,161,1,216,80,73,209,76,132,187,208,89,
-    18,169,200,196,135,130,116,188,159,86,164,100,109,198,173,186,3,64,52,217,226,
-    250,124,123,5,202,38,147,118,126,255,82,85,212,207,206,59,227,47,16,58,17,182,
-    189,28,42,223,183,170,213,119,248,152,2,44,154,163,70,221,153,101,155,167,43,
-    172,9,129,22,39,253,19,98,108,110,79,113,224,232,178,185,112,104,218,246,97,
-    228,251,34,242,193,238,210,144,12,191,179,162,241,81,51,145,235,249,14,239,
-    107,49,192,214,31,181,199,106,157,184,84,204,176,115,121,50,45,127,4,150,254,
-    138,236,205,93,222,114,67,29,24,72,243,141,128,195,78,66,215,61,156,180,
+    151, 160, 137, 91, 90, 15, 131, 13, 201, 95, 96, 53, 194, 233, 7, 225, 140, 36, 103, 30, 69, 142,
+    8, 99, 37, 240, 21, 10, 23, 190, 6, 148, 247, 120, 234, 75, 0, 26, 197, 62, 94, 252, 219, 203, 117,
+    35, 11, 32, 57, 177, 33, 88, 237, 149, 56, 87, 174, 20, 125, 136, 171, 168, 68, 175, 74, 165, 71,
+    134, 139, 48, 27, 166, 77, 146, 158, 231, 83, 111, 229, 122, 60, 211, 133, 230, 220, 105, 92, 41,
+    55, 46, 245, 40, 244, 102, 143, 54, 65, 25, 63, 161, 1, 216, 80, 73, 209, 76, 132, 187, 208, 89,
+    18, 169, 200, 196, 135, 130, 116, 188, 159, 86, 164, 100, 109, 198, 173, 186, 3, 64, 52, 217, 226,
+    250, 124, 123, 5, 202, 38, 147, 118, 126, 255, 82, 85, 212, 207, 206, 59, 227, 47, 16, 58, 17, 182,
+    189, 28, 42, 223, 183, 170, 213, 119, 248, 152, 2, 44, 154, 163, 70, 221, 153, 101, 155, 167, 43,
+    172, 9, 129, 22, 39, 253, 19, 98, 108, 110, 79, 113, 224, 232, 178, 185, 112, 104, 218, 246, 97,
+    228, 251, 34, 242, 193, 238, 210, 144, 12, 191, 179, 162, 241, 81, 51, 145, 235, 249, 14, 239,
+    107, 49, 192, 214, 31, 181, 199, 106, 157, 184, 84, 204, 176, 115, 121, 50, 45, 127, 4, 150, 254,
+    138, 236, 205, 93, 222, 114, 67, 29, 24, 72, 243, 141, 128, 195, 78, 66, 215, 61, 156, 180,
     // Repeat
-    151,160,137,91,90,15,131,13,201,95,96,53,194,233,7,225,140,36,103,30,69,142,
-    8,99,37,240,21,10,23,190,6,148,247,120,234,75,0,26,197,62,94,252,219,203,117,
-    35,11,32,57,177,33,88,237,149,56,87,174,20,125,136,171,168,68,175,74,165,71,
-    134,139,48,27,166,77,146,158,231,83,111,229,122,60,211,133,230,220,105,92,41,
-    55,46,245,40,244,102,143,54,65,25,63,161,1,216,80,73,209,76,132,187,208,89,
-    18,169,200,196,135,130,116,188,159,86,164,100,109,198,173,186,3,64,52,217,226,
-    250,124,123,5,202,38,147,118,126,255,82,85,212,207,206,59,227,47,16,58,17,182,
-    189,28,42,223,183,170,213,119,248,152,2,44,154,163,70,221,153,101,155,167,43,
-    172,9,129,22,39,253,19,98,108,110,79,113,224,232,178,185,112,104,218,246,97,
-    228,251,34,242,193,238,210,144,12,191,179,162,241,81,51,145,235,249,14,239,
-    107,49,192,214,31,181,199,106,157,184,84,204,176,115,121,50,45,127,4,150,254,
-    138,236,205,93,222,114,67,29,24,72,243,141,128,195,78,66,215,61,156,180
+    151, 160, 137, 91, 90, 15, 131, 13, 201, 95, 96, 53, 194, 233, 7, 225, 140, 36, 103, 30, 69, 142,
+    8, 99, 37, 240, 21, 10, 23, 190, 6, 148, 247, 120, 234, 75, 0, 26, 197, 62, 94, 252, 219, 203, 117,
+    35, 11, 32, 57, 177, 33, 88, 237, 149, 56, 87, 174, 20, 125, 136, 171, 168, 68, 175, 74, 165, 71,
+    134, 139, 48, 27, 166, 77, 146, 158, 231, 83, 111, 229, 122, 60, 211, 133, 230, 220, 105, 92, 41,
+    55, 46, 245, 40, 244, 102, 143, 54, 65, 25, 63, 161, 1, 216, 80, 73, 209, 76, 132, 187, 208, 89,
+    18, 169, 200, 196, 135, 130, 116, 188, 159, 86, 164, 100, 109, 198, 173, 186, 3, 64, 52, 217, 226,
+    250, 124, 123, 5, 202, 38, 147, 118, 126, 255, 82, 85, 212, 207, 206, 59, 227, 47, 16, 58, 17, 182,
+    189, 28, 42, 223, 183, 170, 213, 119, 248, 152, 2, 44, 154, 163, 70, 221, 153, 101, 155, 167, 43,
+    172, 9, 129, 22, 39, 253, 19, 98, 108, 110, 79, 113, 224, 232, 178, 185, 112, 104, 218, 246, 97,
+    228, 251, 34, 242, 193, 238, 210, 144, 12, 191, 179, 162, 241, 81, 51, 145, 235, 249, 14, 239,
+    107, 49, 192, 214, 31, 181, 199, 106, 157, 184, 84, 204, 176, 115, 121, 50, 45, 127, 4, 150, 254,
+    138, 236, 205, 93, 222, 114, 67, 29, 24, 72, 243, 141, 128, 195, 78, 66, 215, 61, 156, 180
 };
 
 float HeightMap::fade(float t) const {
@@ -106,14 +106,14 @@ void HeightMap::generateProceduralTerrain(int size, int seed) {
     float offsetY = dist(rng);
 
     // ENHANCED Parameters for dramatic mountainous terrain
-    const float continentScale = 0.0003f;    // Massive continental features
-    const float mountainScale = 0.0015f;     // Large mountain ranges
-    const float hillScale = 0.004f;          // Rolling hills
-    const float detailScale = 0.02f;         // Fine details
-    const float microScale = 0.08f;          // Micro details (rocks, bumps)
+    const float continentScale = 0.0003f; // Massive continental features
+    const float mountainScale = 0.0015f; // Large mountain ranges
+    const float hillScale = 0.004f; // Rolling hills
+    const float detailScale = 0.00f; // Fine details
+    const float microScale = 0.02f; // Micro details (rocks, bumps)
 
     std::cout << "Generating procedural terrain (size: " << size << ", heightMult: "
-              << terrainHeightMultiplier << ")..." << std::endl;
+            << terrainHeightMultiplier << ")..." << std::endl;
 
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
@@ -173,14 +173,14 @@ void HeightMap::generateProceduralTerrain(int size, int seed) {
             float terraceSteps = std::floor(terracing * 8.0f) / 8.0f * 25.0f;
 
             // Combine all layers with artistic weights
-            float finalHeight = continents * 0.6f          // Base elevation
-                              + mountains * 1.2f           // Dramatic peaks (increased!)
-                              + cliffs * 0.8f              // Steep outcrops
-                              + hills * 0.7f               // Rolling landscape
-                              + valleys * 0.3f             // Carved valleys
-                              + terraceSteps * 0.2f        // Plateau effects
-                              + details                     // Medium details
-                              + micro;                      // Fine details
+            float finalHeight = continents * 0.6f // Base elevation
+                                + mountains * 1.2f // Dramatic peaks (increased!)
+                                + cliffs * 0.8f // Steep outcrops
+                                + hills * 0.7f // Rolling landscape
+                                + valleys * 0.3f // Carved valleys
+                                + terraceSteps * 0.0f // Plateau effects
+                                + details // Medium details
+                                + micro; // Fine details
 
             // Add erosion simulation - makes mountains look more natural
             float erosion = fbm(fx * 0.005f, fy * 0.005f, 2, 0.5f, 2.0f);
@@ -222,7 +222,7 @@ void HeightMap::generateProceduralTerrain(int size, int seed) {
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 
     std::cout << "Generated procedural terrain: " << width << "x" << height
-              << " (height range: " << minH << " to " << maxH << ")" << std::endl;
+            << " (height range: " << minH << " to " << maxH << ")" << std::endl;
 }
 
 void HeightMap::createChunksFromHeights() {
@@ -296,6 +296,7 @@ void HeightMap::createChunksFromHeights() {
                     chunk.indices.push_back(j + widthChunk * i);
                     chunk.indices.push_back(j + widthChunk * (i + 1));
                 }
+                chunk.indices.push_back(0xFFFFFFFFu);
             }
 
             chunk.numStrips = (int) heightChunk - 1;
@@ -539,8 +540,7 @@ HeightMap::HeightMap(const std::string &path, Shader &shader,
                      int procSize,
                      int seed,
                      float heightMultiplier)
-    : shader(shader)
-{
+    : shader(shader) {
     if (procedural) {
         // Generate procedural terrain
         generateProceduralTerrain(procSize, seed);
@@ -607,8 +607,11 @@ void HeightMap::render(const Camera &camera, const glm::mat4 &projection, const 
     bindMaterial(rockMaterial, 5, "rock_");
 
     // INCREASED render distance for bigger terrains
-    const float renderDistance = 800.0f;  // Increased from 600
+    const float renderDistance = 400.0f; // Increased from 600
     const int CHUNK_SIZE = 128;
+
+    glEnable(GL_PRIMITIVE_RESTART);
+    glPrimitiveRestartIndex(0xFFFFFFFFu);
 
     for (const auto &chunk: chunks) {
         glm::vec3 chunkCenter = glm::vec3(
@@ -622,14 +625,20 @@ void HeightMap::render(const Camera &camera, const glm::mat4 &projection, const 
             continue;
 
         glBindVertexArray(chunk.VAO);
-        for (unsigned strip = 0; strip < chunk.numStrips; strip++) {
-            glDrawElements(GL_TRIANGLE_STRIP,
-                           chunk.numTrisPerStrip + 2,
-                           GL_UNSIGNED_INT,
-                           (void *) (sizeof(unsigned) * (chunk.numTrisPerStrip + 2) * strip));
-        }
+        glDrawElements(GL_TRIANGLE_STRIP,
+                       static_cast<GLsizei>(chunk.indices.size()),
+                       GL_UNSIGNED_INT,
+                       nullptr);
+        // if its broken then fix lol
+        // for (unsigned strip = 0; strip < chunk.numStrips; strip++) {
+        // glDrawElements(GL_TRIANGLE_STRIP,
+        // chunk.numTrisPerStrip + 2,
+        // GL_UNSIGNED_INT,
+        // (void *) (sizeof(unsigned) * (chunk.numTrisPerStrip + 2) * strip));
+        // }
     }
 
+    glDisable(GL_PRIMITIVE_RESTART);
     glBindVertexArray(0);
 }
 

@@ -108,7 +108,6 @@ void Renderer::renderScene(Camera &camera) const {
                                             0.1f, 500.0f);
     glm::mat4 view = camera.GetViewMatrix();
 
-    // === НАСТРОЙКА ДЛЯ ПРОЗРАЧНЫХ ОБЪЕКТОВ ===
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDisable(GL_CULL_FACE);  // Двусторонняя трава

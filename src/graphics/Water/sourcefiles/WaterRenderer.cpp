@@ -74,14 +74,7 @@ void WaterRenderer::unbind() {
 }
 
 void WaterRenderer::setUpVAO(Loader &loader) {
-    // В Java массив создается просто. В C++ лучше использовать vector для передачи в Loader,
-    // чтобы метод знал количество элементов, либо передавать массив и размер.
-    // Зависит от реализации вашего Loader::loadToVAO.
     std::vector<float> vertices = {-1, -1, -1, 1, 1, -1, 1, -1, -1, 1, 1, 1};
 
-    // Если ваш Loader принимает std::vector:
     quad = loader.loadToVAO(vertices, 2);
-
-    // Если ваш Loader принимает (float* data, int count, int dimensions):
-    // quad = loader.loadToVAO(vertices.data(), vertices.size(), 2);
 }

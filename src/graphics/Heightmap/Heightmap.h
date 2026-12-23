@@ -66,29 +66,23 @@ private:
     std::vector<TerrainChunk> chunks;
     std::vector<float> heights;
 
-    // Two materials
     TerrainMaterial grassMaterial;
     TerrainMaterial rockMaterial;
 
     unsigned int heightmapTexID = 0;
 
-    // Helper methods
     glm::vec3 calcNormal(int x, int y) const;
     float getHeight(int x, int y) const;
     std::string getTexturePath(const std::string &dir, const std::string &name) const;
     unsigned int loadTexture(const std::string &path, bool required = true) const;
 
-    // Load material with auto-detection of format
     TerrainMaterial loadMaterial(const std::string &dir) const;
 
-    // Bind material textures
     void bindMaterial(const TerrainMaterial &mat, int startSlot, const std::string &prefix) const;
 
-    // Procedural generation
     void generateProceduralTerrain(int size, int seed);
     void createChunksFromHeights();
     
-    // Perlin noise implementation
     float fade(float t) const;
     float lerp(float t, float a, float b) const;
     float grad(int hash, float x, float y) const;
@@ -99,8 +93,3 @@ private:
     static const int permutation[512];
 
 };
-
-// Procedural terrain (gorgeous!)
-
-// Load from file (original behavior)
-// HeightMap terrain3("heightmap.png", shader, "textures/grass", "textures/rock", false);
