@@ -11,6 +11,7 @@
 #include <assimp/postprocess.h>
 
 #include "Mesh.h"
+#include "../PBR/PBRMaterial.h"
 #include "../tools/Shader.h"
 
 #include <string>
@@ -19,17 +20,25 @@
 #include <iostream>
 #include <map>
 #include <vector>
+#include <print>
 
 using namespace std;
 
-inline unsigned int TextureFromFile(const char *path, const string &directory, bool gamma = false);
+inline unsigned int TextureFromFile(const char *path, const string &directory, bool gamma, const aiScene *scene);
 
 class Model {
+private:
+    const aiScene* m_scene = nullptr;
 public:
     vector<Texture> textures_loaded;
     vector<Mesh> meshes;
+    vector<PBRMaterial> materials;
     string directory;
     bool gammaCorrection;
+    bool usePBR = false;
+
+    Model() : gammaCorrection(false) {
+    }
 
     Model(string const &path, bool gamma = false) : gammaCorrection(gamma) {
         loadModel(path);
@@ -39,8 +48,8 @@ public:
         glm::vec3 min(FLT_MAX);
         glm::vec3 max(-FLT_MAX);
 
-        for (const auto& mesh: meshes) {
-            for (const auto& v: mesh.vertices) {
+        for (const auto &mesh: meshes) {
+            for (const auto &v: mesh.vertices) {
                 min.x = std::min(min.x, v.Position.x);
                 min.y = std::min(min.y, v.Position.y);
                 min.z = std::min(min.z, v.Position.z);
@@ -56,22 +65,81 @@ public:
 
     void Draw(Shader &shader) {
         for (unsigned int i = 0; i < meshes.size(); i++) {
+            if (usePBR && i < materials.size()) {
+                materials[i].bind(shader, 0);
+            }
             meshes[i].Draw(shader);
         }
+    }
+
+    void loadPBRMaterialsFromFolder(const string &folderPath) {
+        usePBR = true;
+        materials.clear();
+        materials.push_back(PBRMaterial::fromFolder(folderPath));
+
+        cout << "Loaded PBR Materials from: " << folderPath << endl;
     }
 
 private:
     void loadModel(string const &path) {
         Assimp::Importer importer;
-        const aiScene *scene = importer.ReadFile(path, aiProcess_Triangulate | aiProcess_GenSmoothNormals |
-                                                       aiProcess_FlipUVs | aiProcess_CalcTangentSpace);
-        if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
+        m_scene = importer.ReadFile(path,
+            aiProcess_Triangulate |
+            aiProcess_GenSmoothNormals |
+            aiProcess_FlipUVs |
+            aiProcess_CalcTangentSpace);
+
+        if (!m_scene || m_scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !m_scene->mRootNode) {
             cout << "ERROR::ASSIMP:: " << importer.GetErrorString() << '\n';
             return;
         }
         directory = path.substr(0, path.find_last_of('/'));
 
-        processNode(scene->mRootNode, scene);
+        processNode(m_scene->mRootNode, m_scene);
+        tryLoadPBRMaterials(m_scene);
+    }
+
+    void tryLoadPBRMaterials(const aiScene *scene) {
+        if (scene->mNumMaterials == 0) return;
+
+        for (unsigned int i = 0; i < scene->mNumMaterials; i++) {
+            aiMaterial *material = scene->mMaterials[i];
+            PBRMaterial pbrMat;
+
+            aiString texPath;
+
+            // Base Color (albedo)
+            if (material->GetTexture(aiTextureType_BASE_COLOR, 0, &texPath) == AI_SUCCESS ||
+                material->GetTexture(aiTextureType_DIFFUSE, 0, &texPath) == AI_SUCCESS) {
+                pbrMat.albedo = TextureFromFile(texPath.C_Str(), directory, false, scene); // <-- Передаем scene
+                }
+
+            // Normal map
+            if (material->GetTexture(aiTextureType_NORMALS, 0, &texPath) == AI_SUCCESS) {
+                pbrMat.normal = TextureFromFile(texPath.C_Str(), directory, false, scene);
+            }
+
+            // Metallic
+            if (material->GetTexture(aiTextureType_METALNESS, 0, &texPath) == AI_SUCCESS) {
+                pbrMat.metallic = TextureFromFile(texPath.C_Str(), directory, false, scene);
+            }
+
+            // Roughness
+            if (material->GetTexture(aiTextureType_DIFFUSE_ROUGHNESS, 0, &texPath) == AI_SUCCESS) {
+                pbrMat.roughness = TextureFromFile(texPath.C_Str(), directory, false, scene);
+            }
+
+            // AO
+            if (material->GetTexture(aiTextureType_AMBIENT_OCCLUSION, 0, &texPath) == AI_SUCCESS ||
+                material->GetTexture(aiTextureType_LIGHTMAP, 0, &texPath) == AI_SUCCESS) {
+                pbrMat.ao = TextureFromFile(texPath.C_Str(), directory, false, scene);
+                }
+
+            if (pbrMat.albedo || pbrMat.normal || pbrMat.metallic || pbrMat.roughness) {
+                materials.push_back(pbrMat);
+                usePBR = true;
+            }
+        }
     }
 
     void processNode(aiNode *node, const aiScene *scene) {
@@ -131,16 +199,27 @@ private:
             for (unsigned int j = 0; j < face.mNumIndices; j++)
                 indices.push_back(face.mIndices[j]);
         }
-        aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
 
-        vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse");
-        textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
-        vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_material");
-        textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
-        vector<Texture> normalMaps = loadMaterialTextures(material, aiTextureType_NORMALS, "texture_normal");
-        textures.insert(textures.end(), normalMaps.begin(), normalMaps.end());
-        vector<Texture> heightMaps = loadMaterialTextures(material, aiTextureType_HEIGHT, "texture_height");
-        textures.insert(textures.end(), heightMaps.begin(), heightMaps.end());
+        if (!usePBR) {
+            aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
+            vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse");
+            textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
+            vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_material");
+            textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
+            vector<Texture> normalMaps = loadMaterialTextures(material, aiTextureType_NORMALS, "texture_normal");
+            textures.insert(textures.end(), normalMaps.begin(), normalMaps.end());
+            vector<Texture> heightMaps = loadMaterialTextures(material, aiTextureType_HEIGHT, "texture_height");
+            textures.insert(textures.end(), heightMaps.begin(), heightMaps.end());
+            vector<Texture> roughnessMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE_ROUGHNESS,
+                                                                 "texture_roughness");
+            textures.insert(textures.end(), roughnessMaps.begin(), roughnessMaps.end());
+            vector<Texture> aoMaps = loadMaterialTextures(material, aiTextureType_AMBIENT_OCCLUSION, "texture_ao");
+            textures.insert(textures.end(), aoMaps.begin(), aoMaps.end());
+            vector<Texture> metallicMaps = loadMaterialTextures(material, aiTextureType_METALNESS, "texture_metallic");
+            textures.insert(textures.end(), metallicMaps.begin(), metallicMaps.end());
+            vector<Texture> emissiveMaps = loadMaterialTextures(material, aiTextureType_EMISSIVE, "texture_emissive");
+            textures.insert(textures.end(), emissiveMaps.begin(), emissiveMaps.end());
+        }
 
         return Mesh(vertices, indices, textures);
     }
@@ -160,7 +239,7 @@ private:
             }
             if (!skip) {
                 Texture texture;
-                texture.id = TextureFromFile(str.C_Str(), this->directory);
+                texture.id = TextureFromFile(str.C_Str(), this->directory, false, m_scene); // <-- scene
                 texture.type = typeName;
                 texture.path = str.C_Str();
                 textures.push_back(texture);
@@ -171,40 +250,76 @@ private:
     }
 };
 
-inline unsigned int TextureFromFile(const char *path, const string &directory, bool gamma) {
+inline unsigned int TextureFromFile(const char *path, const string &directory, bool gamma, const aiScene *scene) {
     string filename = string(path);
-    filename = directory + '/' + filename;
     unsigned int textureID;
     glGenTextures(1, &textureID);
+
     int width, height, nrComponents;
-    unsigned char *data = stbi_load(filename.c_str(), &width, &height, &nrComponents, 0);
+    unsigned char *data = nullptr;
+
+    // 1. Загрузка данных
+    if (filename[0] == '*' && scene != nullptr) {
+        // Встроенная текстура (embedded in .glb)
+        int texIndex = std::atoi(filename.substr(1).c_str());
+        if (texIndex >= 0 && texIndex < scene->mNumTextures) {
+            aiTexture* texture = scene->mTextures[texIndex];
+
+            if (texture->mHeight == 0) {
+                // Это сжатый буфер (PNG или JPG внутри GLB)
+                // stbi_load_from_memory сам определит, есть ли там альфа, но мы просим 4 канала для удобства OpenGL
+                data = stbi_load_from_memory(
+                    reinterpret_cast<unsigned char*>(texture->pcData),
+                    texture->mWidth,
+                    &width, &height, &nrComponents,
+                    4 // Просим всегда возвращать 4 канала (RGBA)
+                );
+            } else {
+                // Это сырые данные (raw ARGB8888), такое бывает редко в GLB, но Assimp может это выдать
+                data = reinterpret_cast<unsigned char*>(texture->pcData);
+                width = texture->mWidth;
+                height = texture->mHeight;
+                nrComponents = 4; // Обычно сырые данные уже идут с альфой
+            }
+        }
+    } else {
+        // Обычный файл на диске
+        filename = directory + '/' + filename;
+        data = stbi_load(filename.c_str(), &width, &height, &nrComponents, 4);
+    }
+
     if (data) {
-        GLenum format;
-        if (nrComponents == 1)
-            format = GL_RED;
-        else if (nrComponents == 3)
-            format = GL_RGB;
-        else if (nrComponents == 4)
-            format = GL_RGBA;
+        GLenum format = GL_RGBA;
+        GLenum internalFormat = gamma ? GL_SRGB_ALPHA : GL_RGBA;
+
+        // Если stbi вернул нам 4 канала, но исходник был RGB (nrComponents=3),
+        // stbi заполнит альфу единицами (255). Это нормально.
+        // Если исходник был PNG с прозрачностью, stbi заполнит альфу корректно.
 
         glBindTexture(GL_TEXTURE_2D, textureID);
-        glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+        glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format, GL_UNSIGNED_BYTE, data);
         glGenerateMipmap(GL_TEXTURE_2D);
 
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        // ВАЖНО ДЛЯ ТРАВЫ/ЛИСТЬЕВ:
+        // GL_CLAMP_TO_EDGE предотвращает появление странных рамок или линий по краям прозрачной текстуры
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-        stbi_image_free(data);
+        // Освобождаем память (кроме случая raw данных Assimp)
+        bool isRawData = (filename[0] == '*' && scene && scene->mTextures[std::atoi(filename.substr(1).c_str())]->mHeight != 0);
+        if (!isRawData) {
+            stbi_image_free(data);
+        }
     } else {
         std::cout << "Texture failed to load at path: " << path << std::endl;
         stbi_image_free(data);
     }
+    if (width < 2048) std::cout << "Texture: " << filename << " | Channels in file: " << nrComponents << std::endl;
 
     return textureID;
 }
-
-
 
 #endif //OPENFIELD_MODEL_H

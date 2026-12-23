@@ -55,6 +55,9 @@ public:
     unsigned int getHeightmapTexID() const;
     glm::vec2 getTerrainScale() const;
     float getHeightWorld(float xWorld, float zWorld) const;
+    const std::vector<float>& getHeightData() const { return heights; }
+    int getWidth() const { return width; }
+    int getHeight() const { return height; }
 
 private:
     int width = 0, height = 0;

@@ -6,7 +6,8 @@ Renderer::Renderer(unsigned int width, unsigned int height)
     : SCR_WIDTH(width), SCR_HEIGHT(height),
       pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag"),
       skyboxShader("res/shaders/skybox/skybox.vert", "res/shaders/skybox/skybox.frag"),
-      heightMapShader("res/shaders/heightmap/heightmap.vert", "res/shaders/heightmap/heightmap.frag")
+      heightMapShader("res/shaders/heightmap/heightmap.vert", "res/shaders/heightmap/heightmap.frag"),
+      modelShader("res/shaders/model/model.vert", "res/shaders/model/model.frag")
 {
     initSkybox();
 
@@ -102,14 +103,16 @@ void Renderer::initSkybox() {
 }
 
 void Renderer::renderScene(Camera &camera) const {
-    pbrShader.use();
-
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom),
                                             (float) SCR_WIDTH / (float) SCR_HEIGHT,
                                             0.1f, 500.0f);
     glm::mat4 view = camera.GetViewMatrix();
 
-    // Default model rendering
+    // === НАСТРОЙКА ДЛЯ ПРОЗРАЧНЫХ ОБЪЕКТОВ ===
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDisable(GL_CULL_FACE);  // Двусторонняя трава
+
     for (const auto &obj: objects) {
         if (!obj.model || !obj.shader) continue;
         Shader *shader = obj.shader;
@@ -120,26 +123,54 @@ void Renderer::renderScene(Camera &camera) const {
         shader->setMat4("view", view);
         shader->setVec3("viewPos", camera.Position);
 
-        lights.apply(*shader);
+        // Directional Light
+        shader->setVec3("dirLight.direction", glm::vec3(-0.2f, -1.0f, -0.3f));
+        shader->setVec3("dirLight.ambient", glm::vec3(0.3f, 0.3f, 0.3f));
+        shader->setVec3("dirLight.diffuse", glm::vec3(0.8f, 0.8f, 0.8f));
+        shader->setVec3("dirLight.specular", glm::vec3(1.0f, 1.0f, 1.0f));
 
+        // Point Lights
+        glm::vec3 pointLightPositions[] = {
+            glm::vec3( 0.7f,  20.2f,  2.0f),
+            glm::vec3( 2.3f,  20.3f, -4.0f),
+            glm::vec3(-4.0f,  20.0f, -12.0f),
+            glm::vec3( 0.0f,  20.0f, -3.0f)
+        };
+
+        for (int i = 0; i < 4; i++) {
+            std::string base = "pointLights[" + std::to_string(i) + "]";
+            shader->setVec3(base + ".position", pointLightPositions[i]);
+            shader->setVec3(base + ".ambient", glm::vec3(0.05f, 0.05f, 0.05f));
+            shader->setVec3(base + ".diffuse", glm::vec3(0.8f, 0.8f, 0.8f));
+            shader->setVec3(base + ".specular", glm::vec3(1.0f, 1.0f, 1.0f));
+            shader->setFloat(base + ".constant", 1.0f);
+            shader->setFloat(base + ".linear", 0.09f);
+            shader->setFloat(base + ".quadratic", 0.032f);
+        }
+
+        // Material
+        shader->setInt("material.diffuse", 0);
+        shader->setInt("material.specular", 1);
+        shader->setFloat("material.shininess", 32.0f);
+
+        // IBL для PBR шейдеров
         if (ibl && shader->type == ShaderType::PBR) {
             ibl->bindMaps(*shader);
         }
 
+        // PBR Material если есть
         if (obj.pbrMaterial) {
             obj.pbrMaterial->bind(*shader, 3);
-        }
-
-        if (shader->type == ShaderType::PBR) {
-            // Material (тут можно потом параметризовать для разных моделей)
-            shader->setInt("material.diffuse", 0);
-            shader->setInt("material.specular", 1);
-            shader->setFloat("material.shininess", 32.0f);
         }
 
         shader->setMat4("model", obj.transform);
         obj.model->Draw(*shader);
     }
+
+    // === ВОССТАНАВЛИВАЕМ СОСТОЯНИЕ ===
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+    glDisable(GL_BLEND);
 }
 
 void Renderer::renderSkybox(Camera &camera) const {
@@ -176,10 +207,11 @@ void Renderer::renderSkybox(Camera &camera) const {
     // glDepthMask(GL_TRUE);
 }
 
-void Renderer::renderTerrain(HeightMap& terrain, Camera &camera, Shader& shader) const {
+void Renderer::renderTerrain(HeightMap &terrain, Camera &camera, Shader &shader) const {
     shader.use();
 
-    glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH/(float)SCR_HEIGHT, 0.1f, 1000.0f);
+    glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float) SCR_WIDTH / (float) SCR_HEIGHT, 0.1f,
+                                            1000.0f);
     glm::mat4 view = camera.GetViewMatrix();
 
     // Здесь — shader для других задач (если нужен) — оставляем; но для террейна вызовем render с матрицами:
@@ -191,7 +223,8 @@ void Renderer::renderTerrain(HeightMap& terrain, Camera &camera, Shader& shader)
 }
 
 void Renderer::initWater(float fov, float nearPlane, float farPlane) {
-    glm::mat4 projection = glm::perspective(glm::radians(fov), (float)SCR_WIDTH / (float)SCR_HEIGHT, nearPlane, farPlane);
+    glm::mat4 projection = glm::perspective(glm::radians(fov), (float) SCR_WIDTH / (float) SCR_HEIGHT, nearPlane,
+                                            farPlane);
     waterRenderer = new WaterRenderer(waterLoader, &waterShader, projection, &waterFbos);
     waterTiles.emplace_back(75.0f, 75.0f, WATER_HEIGHT);
     glEnable(GL_CLIP_DISTANCE0);

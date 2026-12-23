@@ -1,7 +1,7 @@
 #include "Player.h"
 #include "../graphics/Heightmap/Heightmap.h"
 
-Player::Player(const glm::vec3& initialPosition, Camera& camera)
+Player::Player(const glm::vec3 &initialPosition, Camera &camera)
     : Entity(initialPosition), playerCamera(camera) {
     updateCameraPosition();
 }
@@ -14,6 +14,14 @@ void Player::toggleMovementMode() {
     }
     Velocity = glm::vec3(0.0f);
     MoveDirection = glm::vec3(0.0f);
+}
+
+void Player::crouch() {
+
+}
+
+void Player::changeMoveSpeed(float value) {
+    MoveSpeed = value;
 }
 
 void Player::processMovement(Player_Movement direction) {
@@ -36,13 +44,13 @@ void Player::processMovement(Player_Movement direction) {
         right = glm::normalize(right);
     }
 
-    if (direction == FORWARD)  MoveDirection += front;
+    if (direction == FORWARD) MoveDirection += front;
     if (direction == BACKWARD) MoveDirection -= front;
-    if (direction == LEFT)     MoveDirection -= right;
-    if (direction == RIGHT)    MoveDirection += right;
+    if (direction == LEFT) MoveDirection -= right;
+    if (direction == RIGHT) MoveDirection += right;
 
     if (CurrentMode == FLYING) {
-        if (direction == UP)   MoveDirection.y += 1.0f;
+        if (direction == UP) MoveDirection.y += 1.0f;
         if (direction == DOWN) MoveDirection.y -= 1.0f;
     } else {
         if (direction == JUMP && IsGrounded) {
@@ -52,7 +60,7 @@ void Player::processMovement(Player_Movement direction) {
     }
 }
 
-void Player::updateWalking(float deltaTime, const HeightMap& terrain) {
+void Player::updateWalking(float deltaTime, const HeightMap &terrain) {
     // Целевая горизонтальная скорость
     glm::vec3 targetVelocity(0.0f);
 
@@ -95,7 +103,7 @@ void Player::updateFlying(float deltaTime) {
     Position += Velocity * deltaTime;
 }
 
-void Player::update(float deltaTime, const HeightMap& terrain) {
+void Player::update(float deltaTime, const HeightMap &terrain) {
     if (CurrentMode == WALKING) {
         updateWalking(deltaTime, terrain);
     } else {

@@ -31,6 +31,7 @@ public:
     Shader pbrShader;
     Shader skyboxShader;
     Shader heightMapShader;
+    Shader modelShader;
 
     LightManager lights;
 

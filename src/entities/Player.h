@@ -14,6 +14,7 @@ enum Player_Movement {
 
 enum MovementMode {
     WALKING,
+    RUNNING,
     FLYING
 };
 
@@ -24,6 +25,8 @@ public:
     void update(float deltaTime, const HeightMap& terrain) override;
     void processMovement(Player_Movement direction);
     void toggleMovementMode();
+    void crouch();
+    void changeMoveSpeed(float value);
     MovementMode getMovementMode() const { return CurrentMode; }
     bool isFlying() const { return CurrentMode == FLYING; }
     void updateCameraPosition() { playerCamera.Position = Position; }
@@ -31,9 +34,9 @@ public:
 protected:
     Camera& playerCamera;
 
-    const float MoveSpeed = 20.0f;
-    const float FlySpeed = 100.0f;
-    const float JumpVelocity = 13.0f;
+    float MoveSpeed = 10.0f;
+    const float FlySpeed = 20.0f;
+    const float JumpVelocity = 18.0f;
     const float Friction = 12.0f;
 
     bool IsGrounded = true;

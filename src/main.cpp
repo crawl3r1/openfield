@@ -9,10 +9,11 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <iostream>
 #include <vector>
+#include <cstdlib>
+#include <ctime>
+#include <print>
 
 #include "entities/Player.h"
-#include "graphics/foliage/TreeInstancing.h"
-#include "graphics/grass/GrassRenderer.h"
 
 int main() {
     const unsigned int SCR_WIDTH = 1920;
@@ -29,17 +30,44 @@ int main() {
 
     glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 
-    // Шейдеры
-    Shader pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag", ShaderType::PBR);
-    renderer.initIBL("res/textures/HDR/puresky.hdr");
+    renderer.dirLight.direction = glm::vec3(-0.2f, -1.0f, -0.3f);
+    renderer.dirLight.ambient   = glm::vec3(0.05f);
+    renderer.dirLight.diffuse   = glm::vec3(0.4f);
+    renderer.dirLight.specular  = glm::vec3(0.5f);
 
-    // Карта Высот (Террейн)
-    // HeightMap terrain(
-    //     "res/textures/terrain/iceland_heightmap.png",
-    //     renderer.heightMapShader,
-    //     "res/textures/PBR/aerial_grass",
-    //     "res/textures/PBR/rocks"
-    // );
+    glm::vec3 pointPositions[] = {
+        glm::vec3(0.7f, 0.2f, 2.0f),
+        glm::vec3(2.3f, -3.3f, -4.0f),
+        glm::vec3(-4.0f, 2.0f, -12.0f),
+        glm::vec3(0.0f, 0.0f, -3.0f)
+    };
+
+    for (int i = 0; i < 4; ++i) {
+        PointLight light;
+        light.position  = pointPositions[i];
+        light.constant  = 1.0f;
+        light.linear    = 0.09f;
+        light.quadratic = 0.032f;
+        light.ambient   = glm::vec3(0.05f);
+        light.diffuse   = glm::vec3(0.8f);
+        light.specular  = glm::vec3(1.0f);
+        renderer.pointLights.push_back(light);
+    }
+
+    // Shaders
+    Shader pbrShader("res/shaders/pbr.vert", "res/shaders/pbr.frag", ShaderType::PBR);
+    Shader modelShader("res/shaders/model/model.vert", "res/shaders/model/model.frag");
+
+    renderer.initIBL("res/textures/HDR/puresky.hdr");
+    PBRMaterial material = PBRMaterial::fromFolder("res/models/mountain_cat");
+    // PBRMaterial pbrMaterial = PBRMaterial::fromFolder("res/models/grass");
+    Model grass("res/models/grass_gltf/grass_bermuda_01_1k.glb");
+    Model mountainCat("res/models/mountain_cat/mountaincat.obj");
+    // grass.loadPBRMaterialsFromFolder("res/models/grass/textures");
+    // renderer.addModel(&grass, &pbrShader, glm::vec3(0, 30, 0));
+    renderer.addModel(&mountainCat, &modelShader, glm::vec3(0.0f, 20.0f, 0.0f));
+    renderer.addModel(&grass, &modelShader, glm::vec3(0.0f, 30.0f, 0.0f));
+
     HeightMap terrain
     (
         "",
@@ -52,19 +80,11 @@ int main() {
         1.0f
     );
 
-    Model treeModel("res/textures/tree/tree.obj");
-    Shader treeShader("res/shaders/tree.vert", "res/shaders/tree.frag");
-    TreeInstancing trees(&treeModel, &terrain);
-    trees.generateTrees(50, 1428);
-
     glm::vec3 initialPos = glm::vec3(0.0f, 0.0f, 3.0f);
-    Player player(initialPos, camera); // Передаем ссылку на камеру
+    Player player(initialPos, camera);
     float startY = terrain.getHeightWorld(initialPos.x, initialPos.z);
-    // Position.y - это позиция глаз, поэтому добавляем смещение
     player.getPosition().y = startY + player.getCollisionOffset();
     camera.Position = player.getPosition();
-    // Начальная Позиция Камеры
-    // camera.Position = glm::vec3(0.0f, 25.0f, 3.0f);
 
     float deltaTime = 0.0f;
     float lastFrame = 0.0f;
@@ -73,30 +93,30 @@ int main() {
 
     renderer.initWater(camera.Zoom, 0.1f, 1000.0f);
 
-    // Главный Цикл Рендеринга
     while (!glfwWindowShouldClose(window.getGLFWwindow())) {
         window.updateDisplay();
         deltaTime = window.getFrameTimeSeconds();
+
         player.update(deltaTime, terrain);
         inputHandler.processInput(window.getGLFWwindow(), camera, player, deltaTime);
 
-        // --- ПЛОСКОСТИ ОТСЕЧЕНИЯ ---
         renderer.resetClipPlane();
-
-        // refraction and reflection render
         renderer.renderWaterEffects(camera, terrain);
 
-        // cleanup and reset
         glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        // Рендеринг всей сцены
+        // Rendering
         renderer.renderTerrain(terrain, camera, renderer.heightMapShader);
         renderer.renderScene(camera);
         renderer.renderSkybox(camera);
         renderer.renderWaterSurface(camera, deltaTime);
+
+        glfwSwapBuffers(window.getGLFWwindow());
+        glfwPollEvents();
     }
 
     glDisable(GL_CLIP_DISTANCE0);
+
     return 0;
 }

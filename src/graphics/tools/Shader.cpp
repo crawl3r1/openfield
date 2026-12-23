@@ -25,7 +25,7 @@ Shader::Shader(const char *vertexPath, const char *fragmentPath, ShaderType t): 
         vertexCode = vShaderStream.str();
         fragmentCode = fShaderStream.str();
     } catch (ifstream::failure &e) {
-        cout << "Error: " << e.what() << "\n";
+        cout << "Error: " << e.what() << " at " << vertexPath << "\n";
     }
 
     const char *vShaderCode = vertexCode.c_str();
