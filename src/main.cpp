@@ -69,13 +69,8 @@ int main() {
 
     renderer.initIBL("res/textures/HDR/puresky.hdr");
     PBRMaterial material = PBRMaterial::fromFolder("res/models/mountain_cat");
-    // PBRMaterial pbrMaterial = PBRMaterial::fromFolder("res/models/grass");
-    // Model grass("res/models/grass_gltf/grass_bermuda_01_1k.glb");
     Model mountainCat("res/models/mountain_cat/mountaincat.obj");
-    // grass.loadPBRMaterialsFromFolder("res/models/grass/textures");
-    // renderer.addModel(&grass, &pbrShader, glm::vec3(0, 30, 0));
     renderer.addModel(&mountainCat, &modelShader, glm::vec3(0.0f, 20.0f, 0.0f));
-    // renderer.addModel(&grass, &modelShader, glm::vec3(0.0f, 30.0f, 0.0f));
 
     HeightMap terrain
     (
